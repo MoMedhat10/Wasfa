@@ -1,151 +1,140 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { PasswordFormSchema } from "../schemas";
+import api from "@/common/api";
+import { PasswordFormSchema, passwordScore } from "../schemas";
 import { PasswordFormSchemaType } from "../types";
-import api from "../../../common/api";
-import { addToast, Spinner, Button } from "@heroui/react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ChefHat } from "lucide-react";
-import { useEffect, useState } from "react";
-import { AxiosError } from "axios";
+import { useAuthScene } from "../context/AuthSceneContext";
+import { useShake, useStaggerIn } from "../hooks/useStaggerIn";
+import { apiMessage, apiStatus } from "../utils/apiError";
+import AuthHeading from "../components/ui/AuthHeading";
+import NewPasswordFields from "../components/ui/NewPasswordFields";
+import AuthButton, { buttonClasses } from "../components/ui/AuthButton";
+import TextLink from "../components/ui/TextLink";
+import FormError from "../components/ui/FormError";
 
+type Step = "validating" | "form" | "done" | "invalid";
 
-function ResetPassword() {
-    const [loading, setLoading] = useState<boolean>(false);
-    const [status, setStatus] = useState<"SUCCESS" | "FAILED" | null>(null);
-    const { userId, token } = useParams<{
-        userId: string,
-        token: string
-    }>();
-    const navigate = useNavigate();
+/** Landing page for the reset link: /users/:userId/reset-password/:token */
+export default function ResetPassword() {
+    const { userId, token } = useParams<{ userId: string; token: string }>();
+    const [step, setStep] = useState<Step>("validating");
+    const [serverError, setServerError] = useState<string | null>(null);
+    const endpoint = `/password/reset-password/${userId}/${token}`;
+
     const {
-        handleSubmit,
         register,
+        handleSubmit,
+        watch,
         formState: { errors, isSubmitting },
     } = useForm<PasswordFormSchemaType>({
         resolver: zodResolver(PasswordFormSchema),
+        mode: "onTouched",
+        defaultValues: { password: "", confirmPassword: "" },
+    });
+    const [password, confirm] = watch(["password", "confirmPassword"]);
+
+    useAuthScene({
+        filled: step === "done" ? 5 : step === "form" ? passwordScore(password ?? "") : 0,
+        order: [0, 1, 2, 3, 4],
+        caption:
+            step === "done" ? "Back in the kitchen."
+                : step === "invalid" ? "That one went cold."
+                    : "Fresh start.",
+        celebrate: step === "done",
     });
 
+    const containerRef = useRef<HTMLDivElement>(null);
+    useStaggerIn(containerRef, step);
+    const shake = useShake(containerRef);
 
     useEffect(() => {
-        const getResetPassword = async () => {
+        let cancelled = false;
+        (async () => {
             try {
-                setLoading(true);
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                const response = await api.get<{ message: string }>(`/password/reset-password/${userId}/${token}`);
-                console.log(response.data?.message);
-                setStatus("SUCCESS");
+                if (!userId || !token) throw new Error("Missing link parameters");
+                await api.get(endpoint);
+                if (!cancelled) setStep("form");
+            } catch {
+                if (!cancelled) setStep("invalid");
             }
-            catch (err: unknown) {
-                if (err instanceof AxiosError) {
-                    addToast({
-                        title: "Reset Password",
-                        description: "Something Went Wrong, Please Try Again Later.",
-                        color: "danger"
-                    })
-                    setStatus("FAILED");
-                }
-            }
-            finally {
-                setLoading(false);
-            }
-        }
-        getResetPassword();
-    }, [token, userId])
+        })();
+        return () => { cancelled = true; };
+    }, [endpoint, userId, token]);
 
-
-    const onSubmit = async (data: PasswordFormSchemaType) => {
+    const onSubmit = async ({ password }: PasswordFormSchemaType) => {
+        setServerError(null);
         try {
-            const response = await api.post<{ message: string }>(`/password/reset-password/${userId}/${token}`, {
-                password: data.password
-            });
-            console.log(response.data);
-            addToast({
-                title: "Password Reset",
-                description: "Your password has been reset successfully.",
-                color: "success",
-            });
-            navigate("/login");
-        } catch (error: unknown) {
-            console.error(error);
-            if (error instanceof AxiosError) {
-                addToast({
-                    title: "Password Reset Failed!",
-                    description: error.response?.data?.message || "Something went wrong! please try again",
-                    color: "danger",
-                });
+            await api.post(endpoint, { password });
+            setStep("done");
+        } catch (error) {
+            const status = apiStatus(error);
+            if (status === 404 || (status === 400 && /invalid link/i.test(apiMessage(error, "")))) {
+                setStep("invalid");
+                return;
             }
+            setServerError(apiMessage(error, "We couldn't save your password. Please try again."));
+            shake();
         }
     };
 
     return (
-        <div className="flex items-center justify-center min-h-screen p-4 bg-gray-50">
-            <div className="w-full max-w-md bg-white rounded-lg shadow-sm p-8 flex flex-col items-center">
-                <div className="text-orange-500 text-4xl mb-2">
-                    <ChefHat size={48} />
+        <div ref={containerRef}>
+            {step === "validating" && (
+                <div className="flex flex-col gap-2.5" role="status">
+                    <AuthHeading eyebrow="Password reset" title="Checking your link…">This only takes a moment.</AuthHeading>
                 </div>
-                <h1 className="text-2xl font-semibold mb-1">Forgot Password</h1>
-                {loading && <div className="mt-7"> <Spinner color="warning" size="lg" /> </div>}
-                {status === "FAILED" && (
-                    <>
-                        <p className=" text-red-500 font-bold my-5">Unexpected Error Happened </p>
-                        <Button onClick={() => navigate("/")} className="bg-orange-500 text-white font-bold" >Go Home</Button>
-                    </>
-                )}
-                {status === "SUCCESS" && (
-                    <>
-                        <p className="text-default-500 mb-6 text-center text-sm">
-                            Enter your new password
-                        </p>
-                        <form className="w-full space-y-4" onSubmit={handleSubmit(onSubmit)}>
-                            <div className="w-full">
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    New Password
-                                </label>
-                                <input
-                                    type="password"
-                                    placeholder="Enter new password"
-                                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm 
-          focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
-                                    {...register("password")}
-                                />
-                                {errors.password && (
-                                    <p className="text-red-500 text-sm mt-1">{errors.password.message}</p>
-                                )}
-                            </div>
-                            <div className="w-full">
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Confirm Password
-                                </label>
-                                <input
-                                    type="password"
-                                    placeholder="Confirm new password"
-                                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm 
-          focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
-                                    {...register("confirmPassword")}
-                                />
-                                {errors.confirmPassword && (
-                                    <p className="text-red-500 text-sm mt-1">
-                                        {errors.confirmPassword.message}
-                                    </p>
-                                )}
-                            </div>
-                            <button
-                                type="submit"
-                                disabled={isSubmitting}
-                                className={`w-full flex justify-center py-2 px-4 rounded-md shadow-sm text-sm font-medium text-white ${isSubmitting
-                                    ? "bg-orange-400 cursor-not-allowed"
-                                    : "bg-orange-500 cursor-pointer hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500"
-                                    }`}
-                            >
-                                {isSubmitting ? "Loading..." : "Reset Password"}
-                            </button>
-                        </form>
-                    </>
-                )}
-            </div>
+            )}
+
+            {step === "form" && (
+                <form noValidate onSubmit={handleSubmit(onSubmit, () => shake())} className="flex flex-col gap-[26px]">
+                    <AuthHeading title="Choose a new password">
+                        Pick something you haven't used on Wasfa before.
+                    </AuthHeading>
+                    <div data-in data-fields className="flex flex-col gap-4">
+                        <NewPasswordFields
+                            passwordProps={register("password")}
+                            confirmProps={register("confirmPassword")}
+                            password={password ?? ""}
+                            confirm={confirm ?? ""}
+                            passwordError={errors.password?.message}
+                            confirmError={errors.confirmPassword?.message}
+                            passwordLabel="New password"
+                            passwordPlaceholder="New password"
+                        />
+                    </div>
+                    <div data-in className="flex flex-col gap-3.5">
+                        <FormError message={serverError} />
+                        <AuthButton type="submit" loading={isSubmitting} loadingText="Saving…">
+                            Save password
+                        </AuthButton>
+                    </div>
+                </form>
+            )}
+
+            {step === "done" && (
+                <div className="flex flex-col gap-6" role="status">
+                    <AuthHeading eyebrow="All set" tone="success" title="Password updated.">
+                        Sign in with your new password.
+                    </AuthHeading>
+                    <div data-in>
+                        <Link to="/login" className={buttonClasses("primary")}>Sign in</Link>
+                    </div>
+                </div>
+            )}
+
+            {step === "invalid" && (
+                <div className="flex flex-col gap-6">
+                    <AuthHeading eyebrow="Link expired" tone="danger" title="This link has expired">
+                        Reset links only work once. Request a new one and use it straight away.
+                    </AuthHeading>
+                    <div data-in className="flex flex-col gap-3.5">
+                        <Link to="/auth/forgot-password" className={buttonClasses("primary")}>Send a new link</Link>
+                        <TextLink to="/login" tone="muted" className="self-center">Back to sign in</TextLink>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
-
-export default ResetPassword

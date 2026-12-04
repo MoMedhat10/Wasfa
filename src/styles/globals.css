@@ -1,7 +1,132 @@
 @import "tailwindcss";
 
-@config "../../tailwind.config.js"
+@config "../../tailwind.config.js";
 
+/* ──────────────────────────────────────────────────────────────────────────
+   Wasfa design tokens — the single source of truth for the whole project.
 
+   Every token below generates both a Tailwind utility and a CSS variable:
+     --color-primary  → bg-primary, text-primary, border-primary, var(--color-primary)
+     --font-display   → font-display
+     --radius-control → rounded-control
+     --shadow-focus   → shadow-focus
 
+   Prefer the SEMANTIC tokens (canvas, surface, ink, line, primary…) in
+   components, so a re-theme only touches this file. The raw brand palette is
+   exposed for illustration and data-viz use.
 
+   HeroUI reads its colours from tailwind.config.js — keep the hex values of
+   primary / success / warning / danger / background / foreground in sync.
+   ────────────────────────────────────────────────────────────────────────── */
+
+@theme {
+  /* Brand palette (raw) */
+  --color-cream: #f8f4ee;
+  --color-sand: #efe5d8;
+  --color-terracotta: #a65a3c;
+  --color-terracotta-dark: #8f4a30;
+  --color-terracotta-tint: #f1e4d8;
+  --color-ink-brand: #322a25;
+  --color-ink-dark: #1f1915;
+  --color-mustard: #dca24a;
+  --color-sage: #6b8a5e;
+  --color-brick: #b3402a;
+
+  /* Semantic — surfaces */
+  --color-canvas: var(--color-cream);
+  --color-surface: #ffffff;
+  --color-surface-muted: var(--color-sand);
+
+  /* Semantic — text */
+  --color-ink: var(--color-ink-brand);
+  --color-ink-muted: #6b5f57;
+  --color-ink-subtle: #8a7d72;
+  --color-placeholder: #a99c90;
+
+  /* Semantic — lines */
+  --color-line: #ddd2c4;
+  --color-line-strong: #cbbfae;
+  --color-track: #e5dcd0;
+
+  /* Semantic — actions & status (shared names with HeroUI's theme) */
+  --color-primary: var(--color-terracotta);
+  --color-primary-hover: var(--color-terracotta-dark);
+  --color-primary-ring: var(--color-terracotta-tint);
+  --color-success: var(--color-sage);
+  --color-warning: var(--color-mustard);
+  --color-danger: var(--color-brick);
+
+  /* Typography */
+  --font-display: "Gloock", ui-serif, Georgia, serif;
+  --font-body: "Readex Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body);
+
+  --text-display: clamp(34px, 4vw, 44px);
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.01em;
+  --text-caption-lg: clamp(24px, 2.6vw, 34px);
+  --text-caption-lg--line-height: 1.1;
+  --text-eyebrow: 12px;
+  --text-eyebrow--letter-spacing: 0.12em;
+  --text-label: 13px;
+  --text-body: 15px;
+  --text-body--line-height: 1.5;
+
+  /* Radius */
+  --radius-control: 6px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+
+  /* Shadow */
+  --shadow-focus: 0 0 0 3px var(--color-primary-ring);
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* Loading: three "ingredients" hopping in turn (see IngredientDots) */
+  --animate-ingredient-hop: ingredient-hop 0.9s var(--ease-out-soft) infinite;
+  --animate-dots-in: dots-in 0.18s var(--ease-out-soft) both;
+
+  @keyframes ingredient-hop {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-5px); }
+  }
+
+  @keyframes dots-in {
+    from { opacity: 0; transform: scale(0.6); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+:root {
+  /* Durations (Tailwind has no theme namespace for these; use var() or duration-[var(--duration-base)]) */
+  --duration-fast: 150ms;
+  --duration-base: 300ms;
+  --duration-slow: 600ms;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::placeholder {
+    color: var(--color-placeholder);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

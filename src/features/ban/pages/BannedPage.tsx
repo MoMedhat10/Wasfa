@@ -1,116 +1,62 @@
-import { Button } from '@heroui/react';
-import { motion } from 'framer-motion';
-import { ShieldAlert, Mail, LogOut, Home } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
-import useAuthStore from '../../auth/store/auth';
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import useAuthStore from "@/features/auth/store/auth";
+import { useAuthScene } from "@/features/auth/context/AuthSceneContext";
+import { useStaggerIn } from "@/features/auth/hooks/useStaggerIn";
+import AuthHeading from "@/features/auth/components/ui/AuthHeading";
+import AuthButton, { buttonClasses } from "@/features/auth/components/ui/AuthButton";
 
+/** Shown (inside AuthLayout) when a suspended account signs in. */
 const BannedPage = () => {
     const navigate = useNavigate();
     const { removeAccessToken } = useAuthStore();
+    const [signingOut, setSigningOut] = useState(false);
+
+    useAuthScene({ filled: 0, banned: true, caption: "We’re here if you need us." });
+
+    const containerRef = useRef<HTMLDivElement>(null);
+    useStaggerIn(containerRef, "banned");
 
     useEffect(() => {
-        document.title = "Account Suspended | Wasfa";
+        const previous = document.title;
+        document.title = "Account suspended | Wasfa";
+        return () => { document.title = previous; };
     }, []);
 
-    const handleLogout = () => {
+    const handleSignOut = async () => {
+        setSigningOut(true);
+        // Login set a refresh cookie even for suspended accounts — clear it.
+        // Plain axios on purpose: the shared client's 401 handler would hard-redirect.
+        await axios
+            .post(`${import.meta.env.VITE_BASE_URL}/auth/logout`, {}, { withCredentials: true })
+            .catch(() => undefined);
         removeAccessToken();
         useAuthStore.persist.clearStorage();
-        navigate('/login'); 
+        navigate("/login", { replace: true });
     };
 
     return (
-        <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background overflow-hidden relative selection:bg-danger/20">
-            <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                className="text-center z-10 max-w-2xl px-6 py-12 rounded-[2.5rem] bg-content1/50 backdrop-blur-xl border border-divider shadow-2xl"
-            >
-                <motion.div
-                    initial={{ scale: 0.5, rotate: -10 }}
-                    animate={{ scale: 1, rotate: 0 }}
-                    transition={{ type: "spring", stiffness: 200, damping: 15 }}
-                    className="mb-8 inline-flex items-center justify-center w-24 h-24 rounded-full bg-danger/10 text-danger"
+        <div ref={containerRef} className="flex flex-col gap-6">
+            <AuthHeading eyebrow="Account suspended" tone="subtle" title="Your account is on hold">
+                It was restricted for breaking our community guidelines or terms of service. If you think this is a mistake, our team will take a look.
+            </AuthHeading>
+            <div data-in className="flex flex-wrap gap-2.5">
+                <a
+                    href={`mailto:${import.meta.env.VITE_SUPPORT_EMAIL}`}
+                    className={`${buttonClasses("dark")} min-w-[160px] flex-1`}
                 >
-                    <ShieldAlert size={48} />
-                </motion.div>
-
-                <motion.h1
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.2 }}
-                    className="text-4xl md:text-5xl font-black mb-4 text-foreground tracking-tight"
+                    Contact support
+                </a>
+                <AuthButton
+                    variant="outline"
+                    onClick={handleSignOut}
+                    loading={signingOut}
+                    loadingText="Signing out…"
+                    className="min-w-[160px] flex-1"
                 >
-                    Account Suspended
-                </motion.h1>
-
-                <motion.p
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.3 }}
-                    className="text-default-500 text-lg md:text-xl mb-8 leading-relaxed"
-                >
-                    Your account has been restricted for violating our community guidelines or terms of service. If you believe this is a mistake, please reach out to our support team.
-                </motion.p>
-
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.4 }}
-                    className="flex flex-col sm:flex-row gap-4 justify-center items-center"
-                >
-                    <Button
-                        color="danger"
-                        variant="shadow"
-                        size="lg"
-                        className="font-bold h-14 px-8 text-lg w-full sm:w-auto"
-                        startContent={<Mail size={24} />}
-                        onPress={() => window.location.href = `mailto:${import.meta.env.VITE_SUPPORT_EMAIL}`}
-                    >
-                        Contact Support
-                    </Button>
-
-                    <Button
-                        variant="flat"
-                        size="lg"
-                        className="font-bold h-14 px-8 text-lg w-full sm:w-auto"
-                        startContent={<LogOut size={24} />}
-                        onPress={handleLogout}
-                    >
-                        Logout
-                    </Button>
-
-                    <Button
-                        variant="light"
-                        size="lg"
-                        className="font-bold h-14 px-8 text-lg w-full sm:w-auto text-default-500"
-                        startContent={<Home size={24} />}
-                        onPress={() => navigate('/')}
-                    >
-                        Go to Home
-                    </Button>
-                </motion.div>
-            </motion.div>
-
-            {/* Background visual flair */}
-            <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                <motion.div
-                    animate={{
-                        scale: [1, 1.2, 1],
-                        opacity: [0.1, 0.2, 0.1],
-                    }}
-                    transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-                    className="absolute -top-1/4 -right-1/4 w-[600px] h-[600px] bg-danger/10 rounded-full blur-[120px]"
-                />
-                <motion.div
-                    animate={{
-                        scale: [1.2, 1, 1.2],
-                        opacity: [0.1, 0.15, 0.1],
-                    }}
-                    transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-                    className="absolute -bottom-1/4 -left-1/4 w-[600px] h-[600px] bg-danger/5 rounded-full blur-[120px]"
-                />
+                    Sign out
+                </AuthButton>
             </div>
         </div>
     );

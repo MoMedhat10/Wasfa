@@ -1,132 +1,132 @@
-import { ChefHat } from "lucide-react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { loginSchema } from "../schemas";
+import { useNavigate } from "react-router-dom";
+import api from "@/common/api";
+import { isEmailLike, loginSchema } from "../schemas";
 import { LoginFormInputs } from "../types";
-import { authClasses } from "../utils";
-import api from "../../../common/api";
-import { Link, useNavigate } from "react-router-dom";
-import { addToast } from "@heroui/react";
 import useAuthStore from "../store/auth";
+import { useAuthScene } from "../context/AuthSceneContext";
+import { useShake, useStaggerIn } from "../hooks/useStaggerIn";
+import { apiMessage, wait } from "../utils/apiError";
+import AuthHeading from "../components/ui/AuthHeading";
+import TextField from "../components/ui/TextField";
+import PasswordField from "../components/ui/PasswordField";
+import Checkbox from "../components/ui/Checkbox";
+import AuthButton from "../components/ui/AuthButton";
+import TextLink from "../components/ui/TextLink";
+import FormError from "../components/ui/FormError";
 
+type Step = "form" | "welcome";
 
-
+interface LoginResponse {
+    token: string;
+    message: string;
+    isAdmin: boolean;
+    isBanned: boolean;
+}
 
 export default function Login() {
     const navigate = useNavigate();
     const { setAccessToken } = useAuthStore();
+    const [step, setStep] = useState<Step>("form");
+    const [serverError, setServerError] = useState<string | null>(null);
+
     const {
         register,
         handleSubmit,
+        watch,
         formState: { errors, isSubmitting },
     } = useForm<LoginFormInputs>({
         resolver: zodResolver(loginSchema),
+        defaultValues: { email: "", password: "", rememberMe: true },
     });
 
+    const email = watch("email") ?? "";
+    const password = watch("password") ?? "";
+
+    useAuthScene({
+        filled: step === "welcome" ? 3 : (isEmailLike(email) ? 1 : 0) + (password ? 1 : 0),
+        order: [0, 2, 1, 3, 4],
+        caption: step === "welcome" ? "Dinner, sorted." : "Cook with what you already have.",
+        celebrate: step === "welcome",
+    });
+
+    const containerRef = useRef<HTMLDivElement>(null);
+    useStaggerIn(containerRef, step);
+    const shake = useShake(containerRef);
+
     const onSubmit = async (data: LoginFormInputs) => {
+        setServerError(null);
         try {
-            const response = await api.post<{ token: string, message: string, isAdmin: boolean, isBanned: boolean }>(`/auth/login`, data);
-            
-            if (response.data.isBanned) {
+            const { data: res } = await api.post<LoginResponse>("/auth/login", data);
+
+            if (res.isBanned) {
                 navigate("/banned", { replace: true });
                 return;
             }
-            
-            setAccessToken(response.data.token);
 
-            addToast({
-                title: "Login Successful!",
-                description: response.data?.message || "welcome back!",
-                color: "success",
-            });
-
-            if (response.data.isAdmin) {
-                navigate("/admin", { replace: true });
-                return;
-            }
-            
-            navigate("/", { replace: true });
-        } catch (error: any) {
-            console.error(error);
-            addToast({
-                title: "Login Failed!",
-                description: error.response?.data?.message || error?.response?.data?.errors[0] || "Something went wrong! please try again",
-                color: "danger",
-            });
+            setStep("welcome");
+            await wait(1100);
+            // Store the token only now: the /login route redirects as soon as a token exists.
+            setAccessToken(res.token);
+            navigate(res.isAdmin ? "/admin" : "/", { replace: true });
+        } catch (error) {
+            setServerError(apiMessage(error, "We couldn't sign you in. Please try again."));
+            shake();
         }
     };
 
-    return (
-        <div className="flex items-center justify-center min-h-screen bg-gray-100 p-4">
-            <div className="w-full max-w-md bg-white rounded-xl shadow-lg p-4 sm:p-8">
-                <div className="flex flex-col items-center gap-6">
-                    <div className="text-orange-500 text-4xl mb-2">
-                        <ChefHat size={48} />
-                    </div>
-                    <div className="text-center">
-                        <h1 className="text-2xl font-semibold mb-1">Welcome Back!</h1>
-                        <p className="text-gray-500">Sign in to your Wasfa! account.</p>
-                    </div>
-                    <form className="w-full space-y-4" onSubmit={handleSubmit(onSubmit)}>
-                        <div>
-                            <label className={authClasses.labelClass} htmlFor="email">
-                                Email Address
-                            </label>
-                            <input
-                                id="email"
-                                // type="email"
-                                placeholder="Enter your email"
-                                {...register("email")}
-                                className={`${authClasses.inputClass} ${errors.email ? 'border-red-500' : ''}`}
-                            />
-                            {errors.email && <p className={authClasses.errorClass}>{errors.email.message}</p>}
-                        </div>
-                        <div>
-                            <label className={authClasses.labelClass} htmlFor="password">
-                                Password
-                            </label>
-                            <input
-                                id="password"
-                                type="password"
-                                placeholder="Enter your password"
-                                {...register("password")}
-                                className={`${authClasses.inputClass} ${errors.password ? 'border-red-500' : ''}`}
-                            />
-                            {errors.password && <p className={authClasses.errorClass}>{errors.password.message}</p>}
-                        </div>
-                        <div className="flex items-center justify-between pt-2">
-                            <div className="flex items-center space-x-2">
-                                <input
-                                    id="rememberMe"
-                                    type="checkbox"
-                                    {...register("rememberMe")}
-                                    className="mt-1"
-                                />
-                                <label htmlFor="rememberMe" className="text-sm text-gray-600">
-                                    Remember me
-                                </label>
-                            </div>
-                            <Link to="/auth/forgot-password" className="text-sm text-orange-500 hover:underline">
-                                Forgot Password?
-                            </Link>
-                        </div>
-                        <button
-                            type="submit"
-                            className={`${authClasses.buttonClass} ${!isSubmitting && "cursor-pointer"} ${isSubmitting ? authClasses.disabledButtonClass : ''}`}
-                            disabled={isSubmitting}
-                        >
-                            {isSubmitting ? 'Signing In...' : 'Sign In'}
-                        </button>
-                        <div className="text-center text-sm text-gray-500 mt-4">
-                            Don't have an account?{" "}
-                            <Link to="/register" className="text-orange-500 hover:underline">
-                                Sign up
-                            </Link>
-                        </div>
+    const onInvalid = () => {
+        setServerError(null);
+        shake();
+    };
 
-                    </form>
+    const fieldError = errors.email?.message ?? errors.password?.message;
+
+    return (
+        <div ref={containerRef}>
+            {step === "form" && (
+                <form noValidate onSubmit={handleSubmit(onSubmit, onInvalid)} className="flex flex-col gap-7">
+                    <AuthHeading title="Welcome back">Sign in to your recipes and favourites.</AuthHeading>
+
+                    <div data-in data-fields className="flex flex-col gap-4">
+                        <TextField
+                            label="Email"
+                            type="email"
+                            placeholder="you@example.com"
+                            autoComplete="email"
+                            aria-invalid={errors.email ? true : undefined}
+                            {...register("email")}
+                        />
+                        <PasswordField
+                            label="Password"
+                            placeholder="Your password"
+                            autoComplete="current-password"
+                            aria-invalid={errors.password ? true : undefined}
+                            labelAside={<TextLink to="/auth/forgot-password" underline={false} className="text-[13px]">Forgot password?</TextLink>}
+                            {...register("password")}
+                        />
+                        <Checkbox {...register("rememberMe")}>Keep me signed in</Checkbox>
+                    </div>
+
+                    <div data-in className="flex flex-col gap-3.5">
+                        <FormError message={serverError ?? fieldError} />
+                        <AuthButton type="submit" loading={isSubmitting} loadingText="Signing in…">Sign in</AuthButton>
+                        <p className="m-0 text-center text-sm text-ink-muted">
+                            New to Wasfa? <TextLink to="/register">Create an account</TextLink>
+                        </p>
+                    </div>
+                </form>
+            )}
+
+            {step === "welcome" && (
+                <div className="flex flex-col gap-3.5" role="status">
+                    <AuthHeading eyebrow="Signed in" tone="success" title="Welcome back.">
+                        Taking you to your kitchen…
+                    </AuthHeading>
                 </div>
-            </div>
+            )}
         </div>
     );
 }

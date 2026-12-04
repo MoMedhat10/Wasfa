@@ -1,0 +1,25 @@
+import { AxiosError } from "axios";
+
+interface ApiErrorBody {
+    message?: string;
+    errors?: (string | { field?: string; message?: string })[];
+}
+
+/** HTTP status of an API error, or undefined for network failures / non-axios errors. */
+export function apiStatus(err: unknown): number | undefined {
+    return err instanceof AxiosError ? err.response?.status : undefined;
+}
+
+/** Best human-readable message from a Wasfa API error. */
+export function apiMessage(err: unknown, fallback = "Something went wrong. Please try again."): string {
+    if (!(err instanceof AxiosError)) return fallback;
+    if (!err.response) return "We couldn't reach Wasfa. Check your connection and try again.";
+    const body = err.response.data as ApiErrorBody | undefined;
+    const first = body?.errors?.[0];
+    const detail = typeof first === "string" ? first : first?.message;
+    const message = detail || body?.message;
+    // Backend messages are often lower-case ("invalid email or password.").
+    return message ? message.charAt(0).toUpperCase() + message.slice(1) : fallback;
+}
+
+export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

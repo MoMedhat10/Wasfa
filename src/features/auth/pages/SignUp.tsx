@@ -1,148 +1,131 @@
-import { ChefHat } from "lucide-react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import api from "@/common/api";
+import { passwordScore, signUpSchema } from "../schemas";
 import { SignUpFormInputs } from "../types";
-import { signUpSchema } from "../schemas";
-import { Link  } from "react-router-dom";
-import { authClasses } from "../utils";
-import api from "../../../common/api"
-import { addToast } from "@heroui/react";
-import { AxiosError } from "axios";
+import { useAuthScene } from "../context/AuthSceneContext";
+import { useShake, useStaggerIn } from "../hooks/useStaggerIn";
+import { apiMessage } from "../utils/apiError";
+import AuthHeading from "../components/ui/AuthHeading";
+import TextField from "../components/ui/TextField";
+import NewPasswordFields from "../components/ui/NewPasswordFields";
+import Checkbox from "../components/ui/Checkbox";
+import AuthButton, { buttonClasses } from "../components/ui/AuthButton";
+import TextLink from "../components/ui/TextLink";
+import FormError from "../components/ui/FormError";
+import { Link } from "react-router-dom";
 
+type Step = "form" | "inbox";
 
 export default function SignUp() {
+    const [step, setStep] = useState<Step>("form");
+    const [serverError, setServerError] = useState<string | null>(null);
+    const [sentTo, setSentTo] = useState("");
+
     const {
         register,
         handleSubmit,
+        watch,
         formState: { errors, isSubmitting },
     } = useForm<SignUpFormInputs>({
         resolver: zodResolver(signUpSchema),
+        mode: "onTouched",
+        defaultValues: { username: "", email: "", password: "", confirmPassword: "", agreedToTerms: false },
     });
 
+    const [password, confirm] = watch(["password", "confirmPassword"]);
+
+    useAuthScene({
+        filled: step === "inbox" ? 3 : passwordScore(password ?? ""),
+        order: [0, 1, 2, 3, 4],
+        simmer: step === "inbox" ? 1 : 0,
+        caption: step === "inbox" ? "Simmering…" : "Your pantry, your recipes.",
+    });
+
+    const containerRef = useRef<HTMLDivElement>(null);
+    useStaggerIn(containerRef, step);
+    const shake = useShake(containerRef);
+
     const onSubmit = async (data: SignUpFormInputs) => {
+        setServerError(null);
         try {
-            const response = await api.post<{message: string}>("/auth/register", data);
-            console.log(response.data);
-            addToast({
-                title: "Registration Successful!",
-                description: "Please check your email to verify your account.",
-                color: "success",
-            });
-        } catch (error: unknown) {
-            console.error(error);
-            if(error instanceof AxiosError)
-            {
-                addToast({
-                title: "Registration Failed!",
-                description: error.response?.data?.message || "something went wrong please try again",
-                color: "danger",
-            });
-            }
+            await api.post("/auth/register", data);
+            setSentTo(data.email);
+            setStep("inbox");
+        } catch (error) {
+            setServerError(apiMessage(error, "We couldn't create your account. Please try again."));
+            shake();
         }
     };
 
     return (
-        <div className="flex items-center justify-center min-h-screen bg-gray-100 p-4">
-            <div className="w-full max-w-md bg-white rounded-xl shadow-lg p-4 sm:p-8">
-                <div className="flex flex-col items-center gap-6">
-                    <div className="text-orange-500 text-4xl mb-2">
-                        <ChefHat size={48} />
+        <div ref={containerRef}>
+            {step === "form" && (
+                <form noValidate onSubmit={handleSubmit(onSubmit, () => shake())} className="flex flex-col gap-5">
+                    <AuthHeading title="Create your account">
+                        Free to start. Find recipes from what's already in your kitchen.
+                    </AuthHeading>
+
+                    <div data-in data-fields className="flex flex-col gap-3.5">
+                        <TextField
+                            label="Username"
+                            placeholder="sara_cooks"
+                            autoComplete="username"
+                            error={errors.username?.message}
+                            {...register("username")}
+                        />
+                        <TextField
+                            label="Email"
+                            type="email"
+                            placeholder="you@example.com"
+                            autoComplete="email"
+                            error={errors.email?.message}
+                            {...register("email")}
+                        />
+                        <NewPasswordFields
+                            passwordProps={register("password")}
+                            confirmProps={register("confirmPassword")}
+                            password={password ?? ""}
+                            confirm={confirm ?? ""}
+                            passwordError={errors.password?.message}
+                            confirmError={errors.confirmPassword?.message}
+                        />
+                        <Checkbox error={errors.agreedToTerms?.message} {...register("agreedToTerms")}>
+                            I agree to the{" "}
+                            <span className="text-primary underline underline-offset-[3px]">Terms of Service</span> and{" "}
+                            <span className="text-primary underline underline-offset-[3px]">Privacy Policy</span>
+                        </Checkbox>
                     </div>
-                    <div className="text-center">
-                        <h1 className="text-2xl font-semibold mb-1">Join Wasfa!</h1>
-                        <p className="text-gray-500">Create your account to start cooking</p>
+
+                    <div data-in className="flex flex-col gap-3.5">
+                        <FormError message={serverError} />
+                        <AuthButton type="submit" loading={isSubmitting} loadingText="Creating account…">
+                            Create account
+                        </AuthButton>
+                        <p className="m-0 text-center text-sm text-ink-muted">
+                            Already have an account? <TextLink to="/login">Sign in</TextLink>
+                        </p>
                     </div>
-                    <form className="w-full space-y-4" onSubmit={handleSubmit(onSubmit)}>
-                        <div>
-                            <label className={authClasses.labelClass} htmlFor="username">
-                                Username
-                            </label>
-                            <input
-                                id="username"
-                                type="text"
-                                placeholder="Enter your username"
-                                {...register("username")}
-                                className={`${authClasses.inputClass} ${errors.username ? 'border-red-500' : ''}`}
-                            />
-                            {errors.username && (
-                                <p className={authClasses.errorClass}>{errors.username.message}</p>
-                            )}
-                        </div>
-                        <div>
-                            <label className={authClasses.labelClass} htmlFor="email">
-                                Email Address
-                            </label>
-                            <input
-                                id="email"
-                                placeholder="Enter your email"
-                                {...register("email")}
-                                className={`${authClasses.inputClass} ${errors.email ? 'border-red-500' : ''}`}
-                            />
-                            {errors.email && <p className={authClasses.errorClass}>{errors.email.message}</p>}
-                        </div>
-                        <div>
-                            <label className={authClasses.labelClass} htmlFor="password">
-                                Password
-                            </label>
-                            <input
-                                id="password"
-                                type="password"
-                                placeholder="Create a password"
-                                {...register("password")}
-                                className={`${authClasses.inputClass} ${errors.password ? 'border-red-500' : ''}`}
-                            />
-                            {errors.password && <p className={authClasses.errorClass}>{errors.password.message}</p>}
-                        </div>
-                        <div>
-                            <label className={authClasses.labelClass} htmlFor="confirmPassword">
-                                Confirm Password
-                            </label>
-                            <input
-                                id="confirmPassword"
-                                type="password"
-                                placeholder="Confirm your password"
-                                {...register("confirmPassword")}
-                                className={`${authClasses.inputClass} ${errors.confirmPassword ? 'border-red-500' : ''}`}
-                            />
-                            {errors.confirmPassword && (
-                                <p className={authClasses.errorClass}>{errors.confirmPassword.message}</p>
-                            )}
-                        </div>
-                        <div className="pt-2 flex items-start space-x-2">
-                            <input
-                                id="terms"
-                                type="checkbox"
-                                {...register("agreedToTerms")}
-                                className="mt-1"
-                            />
-                            <label htmlFor="terms" className="text-sm text-gray-600">
-                                I agree to the{" "}
-                                <span  className="text-orange-500 hover:underline cursor-pointer ">
-                                    Terms of Service
-                                </span>{" "}
-                                and{" "}
-                                <span  className="text-orange-500 hover:underline cursor-pointer ">
-                                    Privacy Policy
-                                </span>
-                            </label>
-                        </div>
-                        {errors.agreedToTerms && <p className={authClasses.errorClass}>{errors.agreedToTerms.message}</p>}
-                        <button
-                            type="submit"
-                            className={`${authClasses.buttonClass} ${!isSubmitting && "cursor-pointer"} ${isSubmitting ? authClasses.disabledButtonClass : ''}`}
-                            disabled={isSubmitting}
-                        >
-                            {isSubmitting ? 'Creating...' : 'Create Account'}
-                        </button>
-                        <div className="text-center text-sm text-gray-500 mt-4">
-                            Already have an account?{" "}
-                            <Link to="/login" className="text-orange-500 hover:underline">
-                                Sign in
-                            </Link>
-                        </div>
-                    </form>
+                </form>
+            )}
+
+            {step === "inbox" && (
+                <div className="flex flex-col gap-6" role="status">
+                    <AuthHeading eyebrow="One last step" title="Check your inbox">
+                        We sent a confirmation link to <b className="font-medium text-ink">{sentTo}</b>. Open it to activate your account.
+                    </AuthHeading>
+                    <div data-in className="flex flex-col gap-3.5">
+                        <p className="m-0 text-sm text-ink-muted">
+                            Can't find it? Check your spam or promotions folder.
+                        </p>
+                        <Link to="/login" className={buttonClasses("outline")}>I've confirmed — sign in</Link>
+                        <p className="m-0 text-sm text-ink-muted">
+                            Wrong email? <TextLink onClick={() => setStep("form")}>Go back</TextLink>
+                        </p>
+                    </div>
                 </div>
-            </div>
+            )}
         </div>
     );
 }

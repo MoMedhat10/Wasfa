@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { matchPath, useLocation } from 'react-router-dom';
 import { X, ExternalLink } from 'lucide-react';
 import { MOCK_ADS, Ad } from '../data/mockAds';
 import useAuthStore from '@/features/auth/store/auth';
@@ -7,6 +7,16 @@ import { jwtDecode } from 'jwt-decode';
 import { JwtPayload } from '@/features/recipe/components/reviewForm/ReviewForm';
 import { useFetchUser } from '@/features/profile/hooks/useFetchUser';
 import { getUserPlan } from '@/features/admin/users/utils';
+
+const NO_AD_ROUTES = [
+    '/login',
+    '/register',
+    '/auth/forgot-password',
+    '/users/:userId/verify/:token',
+    '/users/:userId/reset-password/:token',
+    '/banned',
+    '/admin/*',
+];
 
 export default function AdPopup() {
     const [isOpen, setIsOpen] = useState(false);
@@ -40,20 +50,9 @@ export default function AdPopup() {
             return;
         }
 
-        if (location.pathname === '/login'
-            || location.pathname === '/register'
-            || location.pathname === '/auth/forgot-password'
-            || location.pathname === '/users/:userId/verify/:token'
-            || location.pathname === '/users/:userId/reset-password/:token'
-            || location.pathname === '/admin'
-            || location.pathname === '/admin/users'
-            || location.pathname === '/admin/recipes'
-            || location.pathname === '/admin/reviews'
-            || location.pathname === '/banned') {
+        if (NO_AD_ROUTES.some((pattern) => matchPath(pattern, location.pathname))) {
             return;
         }
-
-
 
         const shouldShow = Math.random() < 0.5;
 

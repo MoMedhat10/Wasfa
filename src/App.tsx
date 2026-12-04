@@ -9,6 +9,7 @@ import ForgotPassword from "./features/auth/pages/ForgotPassword";
 import MainLayout from "./common/layout/MainLayout";
 import Home from "./features/home/pages/index"
 import ResetPassword from './features/auth/pages/ResetPassword';
+import AuthLayout from './features/auth/layout/AuthLayout';
 import RecipePage from './features/recipe/pages/RecipePage';
 import useAuthStore from './features/auth/store/auth';
 import SearchPage from './features/search/pages/SearchPage';
@@ -61,12 +62,14 @@ function App() {
           <Route path='reviews' element={<ProtectedRoute adminRoute><ReviewsPage /></ProtectedRoute>} />
         </Route>
 
-        <Route element={accessToken ? <Navigate to="/" /> : <SignUp />} path="/register" />
-        <Route element={accessToken ? <Navigate to="/" /> : <Login />} path="/login" />
-        <Route element={<EmailConfirmation />} path="/users/:userId/verify/:token" />
-        <Route element={<ForgotPassword />} path="/auth/forgot-password" />
-        <Route element={<ResetPassword />} path="/users/:userId/reset-password/:token" />
-        <Route element={accessToken ? <Navigate to="/" /> : <BannedPage />} path="/banned" />
+        <Route element={<AuthLayout />}>
+          <Route element={accessToken ? <Navigate to="/" /> : <SignUp />} path="/register" />
+          <Route element={accessToken ? <Navigate to="/" /> : <Login />} path="/login" />
+          <Route element={<EmailConfirmation />} path="/users/:userId/verify/:token" />
+          <Route element={<ForgotPassword />} path="/auth/forgot-password" />
+          <Route element={<ResetPassword />} path="/users/:userId/reset-password/:token" />
+          <Route element={accessToken ? <Navigate to="/" /> : <BannedPage />} path="/banned" />
+        </Route>
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

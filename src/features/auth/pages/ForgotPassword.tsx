@@ -1,105 +1,175 @@
-import {  useState } from "react";
-import { ChefHat } from "lucide-react";
-import StepPassword from "../components/StepPassword";
-import { Link } from "react-router-dom";
-import { addToast } from "@heroui/react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { EmailFormSchema } from "../schemas";
-import { EmailFormSchemaType } from "../types";
 import api from "@/common/api";
-import { AxiosError } from "axios";
+import { EmailFormSchema, isEmailLike } from "../schemas";
+import { EmailFormSchemaType } from "../types";
+import { useAuthScene } from "../context/AuthSceneContext";
+import { useShake, useStaggerIn } from "../hooks/useStaggerIn";
+import { useCooldown } from "../hooks/useCooldown";
+import { apiMessage, apiStatus } from "../utils/apiError";
+import { latestResetSend, recordResetSend, resetLockUntil } from "../utils/sendLog";
+import AuthHeading from "../components/ui/AuthHeading";
+import TextField from "../components/ui/TextField";
+import AuthButton from "../components/ui/AuthButton";
+import TextLink from "../components/ui/TextLink";
+import FormError from "../components/ui/FormError";
 
+type Step = "form" | "sent";
 
-const ForgotPassword = () => {
-    const [step] = useState(1);
+/**
+ * Sends the reset link. "User not found" (404) is shown as success too, so the
+ * screen never reveals which emails have an account.
+ */
+async function requestResetLink(email: string) {
+    try {
+        await api.post("/password/reset-link", { email });
+    } catch (error) {
+        if (apiStatus(error) !== 404) throw error;
+    }
+}
+
+export default function ForgotPassword() {
+    const [searchParams, setSearchParams] = useSearchParams();
+    // After a refresh on "?sent=1", bring back the "Check your inbox" screen for the last email sent.
+    const [restored] = useState(() => (searchParams.get("sent") === "1" ? latestResetSend() : null));
+
+    const [step, setStep] = useState<Step>(restored ? "sent" : "form");
+    const [sentTo, setSentTo] = useState(restored?.email ?? "");
+    const [serverError, setServerError] = useState<string | null>(null);
+    const [resending, setResending] = useState(false);
+    const cooldown = useCooldown(30, () => (restored ? resetLockUntil(restored.email) : 0));
+
+    // "?sent=1" with nothing remembered (expired or storage blocked): show the plain form.
+    useEffect(() => {
+        if (searchParams.get("sent") === "1" && !restored) setSearchParams({}, { replace: true });
+        // Only on first load.
+    }, []);
+
     const {
         register,
         handleSubmit,
+        watch,
         formState: { errors, isSubmitting },
     } = useForm<EmailFormSchemaType>({
         resolver: zodResolver(EmailFormSchema),
+        defaultValues: { email: restored?.email ?? "" },
+    });
+    const email = watch("email") ?? "";
+
+    const { hop } = useAuthScene({
+        filled: step === "sent" ? 2 : isEmailLike(email) ? 1 : 0,
+        simmer: step === "sent" ? 1 : 0,
+        caption: step === "sent" ? "Simmering…" : "Happens to every cook.",
     });
 
-    const onSubmit = async (data: EmailFormSchemaType) => {
-        try {
-            const response = await api.post<{message: string}>("/password/reset-link",{
-                email: data.email
-            });
-            console.log(response.data?.message);
-            addToast({
-                title: "Reset Password Request",
-                description: "please check your email to reset your password.",
-                color: "success",
-            });
+    const containerRef = useRef<HTMLDivElement>(null);
+    useStaggerIn(containerRef, step);
+    const shake = useShake(containerRef);
 
-        } catch (error: unknown) {
-            console.error(error);
-            if(error instanceof AxiosError)
-            {
-                addToast({
-                title: "Reset Password Request Failed!",
-                description: error.response?.data?.message || "Something went wrong! please try again",
-                color: "danger",
-            });
-            }
-            
+    const showSent = (email: string) => {
+        setSentTo(email);
+        setStep("sent");
+        setSearchParams({ sent: "1" }, { replace: true });
+    };
+
+    const showForm = () => {
+        setServerError(null);
+        setStep("form");
+        setSearchParams({}, { replace: true });
+    };
+
+    /**
+     * Every send goes through here. If this email was sent to in the last 30 s
+     * (this tab, a refresh, or another tab), skip the API and just resume the countdown.
+     * Returns true when an email was actually requested.
+     */
+    const sendResetLink = async (email: string) => {
+        const lockedUntil = resetLockUntil(email);
+        if (lockedUntil) {
+            cooldown.startUntil(lockedUntil);
+            return false;
+        }
+        await requestResetLink(email);
+        recordResetSend(email);
+        cooldown.start();
+        return true;
+    };
+
+    const onSubmit = async ({ email }: EmailFormSchemaType) => {
+        setServerError(null);
+        try {
+            await sendResetLink(email);
+            showSent(email);
+        } catch (error) {
+            setServerError(apiMessage(error, "We couldn't send the link. Please try again."));
+            shake();
         }
     };
 
-
+    const resend = async () => {
+        if (cooldown.active || resending) return;
+        setServerError(null);
+        setResending(true);
+        try {
+            if (await sendResetLink(sentTo)) hop();
+        } catch (error) {
+            setServerError(apiMessage(error, "We couldn't send the link. Please try again."));
+        } finally {
+            setResending(false);
+        }
+    };
 
     return (
-        <div className="flex items-center justify-center min-h-screen p-4 bg-gray-50">
-            <div className="w-full max-w-md bg-white rounded-lg shadow-sm p-8 flex flex-col items-center">
-                <div className="text-orange-500 text-4xl mb-2">
-                    <ChefHat size={48} />
-                </div>
-                <h1 className="text-2xl font-semibold mb-1">Forgot Password</h1>
-                <p className="text-default-500 mb-6 text-center text-sm">
-                    {step === 1 && "Enter your email to receive an email to reset your password."}
-                    {step === 2 && "Enter your new password."}
-                </p>
-
-                <form className="w-full space-y-4" onSubmit={handleSubmit(onSubmit)}>
-                    <div className="w-full">
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Email Address
-                        </label>
-                        <input
-                            placeholder="Enter your email"
-                            className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm 
-                          focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+        <div ref={containerRef}>
+            {step === "form" && (
+                <form noValidate onSubmit={handleSubmit(onSubmit, () => shake())} className="flex flex-col gap-[26px]">
+                    <div data-in className="self-start">
+                        <TextLink to="/login" tone="muted">← Back to sign in</TextLink>
+                    </div>
+                    <AuthHeading title="Reset your password">
+                        Enter the email you signed up with and we'll send you a link to choose a new one.
+                    </AuthHeading>
+                    <div data-in data-fields>
+                        <TextField
+                            label="Email"
+                            type="email"
+                            placeholder="you@example.com"
+                            autoComplete="email"
+                            error={errors.email?.message}
                             {...register("email")}
                         />
-                        {errors.email && (
-                            <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>
-                        )}
                     </div>
-                    <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className={`w-full flex justify-center py-2 px-4 rounded-md shadow-sm text-sm font-medium text-white ${isSubmitting
-                            ? "bg-orange-400 cursor-not-allowed"
-                            : "bg-orange-500 cursor-pointer hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500"
-                            }`}
-                    >
-                        {isSubmitting ? "Loading..." : "Send Reset Link"}
-                    </button>
-                    <div className="text-center text-sm text-gray-500 mt-4">
-                        Remember your password?{" "}
-                        <Link to="/login" className="text-orange-500">
-                            Sign in
-                        </Link>
+                    <div data-in className="flex flex-col gap-3.5">
+                        <FormError message={serverError} />
+                        <AuthButton type="submit" loading={isSubmitting} loadingText="Sending…">Send reset link</AuthButton>
                     </div>
                 </form>
+            )}
 
-
-
-                {step === 2 && <StepPassword />}
-            </div>
+            {step === "sent" && (
+                <div className="flex flex-col gap-6" role="status">
+                    <AuthHeading eyebrow="Link sent" title="Check your inbox">
+                        If an account exists for <b className="font-medium text-ink">{sentTo}</b>, a reset link is on its way.
+                    </AuthHeading>
+                    <div data-in className="flex flex-col gap-3.5">
+                        <FormError message={serverError} />
+                        <AuthButton
+                            variant="outline"
+                            onClick={resend}
+                            waiting={cooldown.active}
+                            loading={resending}
+                            loadingText="Sending…"
+                        >
+                            {cooldown.active ? `Resend in ${cooldown.label}` : "Resend email"}
+                        </AuthButton>
+                        <p className="m-0 text-sm text-ink-muted">
+                            <TextLink onClick={showForm}>Use a different email</TextLink>
+                        </p>
+                    </div>
+                </div>
+            )}
         </div>
     );
-};
-
-export default ForgotPassword;
+}

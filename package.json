@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/gloock": "^5.3.0",
+    "@fontsource/readex-pro": "^5.3.0",
     "@heroui/button": "^2.2.24",
     "@heroui/code": "^2.2.18",
     "@heroui/dropdown": "^2.3.24",
@@ -32,6 +34,7 @@
     "axios": "^1.11.0",
     "clsx": "2.1.1",
     "framer-motion": "11.18.2",
+    "gsap": "^3.15.1",
     "jwt-decode": "^4.0.0",
     "lucide-react": "^0.542.0",
     "react": "18.3.1",
@@ -40,6 +43,7 @@
     "react-router-dom": "6.23.0",
     "tailwind-variants": "2.0.1",
     "tailwindcss": "4.1.11",
+    "three": "^0.187.0",
     "zod": "^4.1.5",
     "zustand": "^5.0.8"
   },
@@ -50,6 +54,7 @@
     "@types/node": "20.5.7",
     "@types/react": "18.3.3",
     "@types/react-dom": "18.3.0",
+    "@types/three": "^0.187.0",
     "@typescript-eslint/eslint-plugin": "8.31.1",
     "@typescript-eslint/parser": "8.31.1",
     "@vitejs/plugin-react": "4.7.0",

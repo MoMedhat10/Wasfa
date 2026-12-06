@@ -23,3 +23,9 @@ export function apiMessage(err: unknown, fallback = "Something went wrong. Pleas
 }
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** True when the API says a reset / verification link is unknown, used or expired. */
+export function isInvalidLinkError(err: unknown): boolean {
+    const status = apiStatus(err);
+    return status === 404 || (status === 400 && /invalid link/i.test(apiMessage(err, "")));
+}

@@ -12,10 +12,7 @@ const AuthScene = lazy(() => import("../components/scene/AuthScene"));
 
 const INITIAL_SCENE: SceneState = { filled: 0, caption: "Cook with what you already have." };
 
-/**
- * Two-column shell for every auth screen: form on the left, the reactive bowl on
- * the right. The scene lives here so it persists (and animates) across screens.
- */
+
 export default function AuthLayout() {
     const reduced = useReducedMotion();
     // Phones and tablets get the form only — and never download three.js.

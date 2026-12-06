@@ -1,42 +1,25 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import api from "@/common/api";
-import { PasswordFormSchema, passwordScore } from "../schemas";
-import { PasswordFormSchemaType } from "../types";
+import { useRef } from "react";
+import { Link } from "react-router-dom";
+import { passwordScore } from "../schemas";
 import { useAuthScene } from "../context/AuthSceneContext";
 import { useShake, useStaggerIn } from "../hooks/useStaggerIn";
-import { apiMessage, apiStatus } from "../utils/apiError";
+import { useResetPassword } from "../hooks/useResetPassword";
 import AuthHeading from "../components/ui/AuthHeading";
 import NewPasswordFields from "../components/ui/NewPasswordFields";
 import AuthButton, { buttonClasses } from "../components/ui/AuthButton";
 import TextLink from "../components/ui/TextLink";
 import FormError from "../components/ui/FormError";
 
-type Step = "validating" | "form" | "done" | "invalid";
-
-/** Landing page for the reset link: /users/:userId/reset-password/:token */
 export default function ResetPassword() {
-    const { userId, token } = useParams<{ userId: string; token: string }>();
-    const [step, setStep] = useState<Step>("validating");
-    const [serverError, setServerError] = useState<string | null>(null);
-    const endpoint = `/password/reset-password/${userId}/${token}`;
-
+    const containerRef = useRef<HTMLDivElement>(null);
+    const shake = useShake(containerRef);
     const {
-        register,
-        handleSubmit,
-        watch,
-        formState: { errors, isSubmitting },
-    } = useForm<PasswordFormSchemaType>({
-        resolver: zodResolver(PasswordFormSchema),
-        mode: "onTouched",
-        defaultValues: { password: "", confirmPassword: "" },
-    });
-    const [password, confirm] = watch(["password", "confirmPassword"]);
+        step, password, confirm, serverError,
+        register, errors, isSubmitting, onSubmit,
+    } = useResetPassword({ onFailure: shake });
 
     useAuthScene({
-        filled: step === "done" ? 5 : step === "form" ? passwordScore(password ?? "") : 0,
+        filled: step === "done" ? 5 : step === "form" ? passwordScore(password) : 0,
         order: [0, 1, 2, 3, 4],
         caption:
             step === "done" ? "Back in the kitchen."
@@ -44,40 +27,7 @@ export default function ResetPassword() {
                     : "Fresh start.",
         celebrate: step === "done",
     });
-
-    const containerRef = useRef<HTMLDivElement>(null);
     useStaggerIn(containerRef, step);
-    const shake = useShake(containerRef);
-
-    useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            try {
-                if (!userId || !token) throw new Error("Missing link parameters");
-                await api.get(endpoint);
-                if (!cancelled) setStep("form");
-            } catch {
-                if (!cancelled) setStep("invalid");
-            }
-        })();
-        return () => { cancelled = true; };
-    }, [endpoint, userId, token]);
-
-    const onSubmit = async ({ password }: PasswordFormSchemaType) => {
-        setServerError(null);
-        try {
-            await api.post(endpoint, { password });
-            setStep("done");
-        } catch (error) {
-            const status = apiStatus(error);
-            if (status === 404 || (status === 400 && /invalid link/i.test(apiMessage(error, "")))) {
-                setStep("invalid");
-                return;
-            }
-            setServerError(apiMessage(error, "We couldn't save your password. Please try again."));
-            shake();
-        }
-    };
 
     return (
         <div ref={containerRef}>
@@ -88,7 +38,7 @@ export default function ResetPassword() {
             )}
 
             {step === "form" && (
-                <form noValidate onSubmit={handleSubmit(onSubmit, () => shake())} className="flex flex-col gap-[26px]">
+                <form noValidate onSubmit={onSubmit} className="flex flex-col gap-[26px]">
                     <AuthHeading title="Choose a new password">
                         Pick something you haven't used on Wasfa before.
                     </AuthHeading>
@@ -96,8 +46,8 @@ export default function ResetPassword() {
                         <NewPasswordFields
                             passwordProps={register("password")}
                             confirmProps={register("confirmPassword")}
-                            password={password ?? ""}
-                            confirm={confirm ?? ""}
+                            password={password}
+                            confirm={confirm}
                             passwordError={errors.password?.message}
                             confirmError={errors.confirmPassword?.message}
                             passwordLabel="New password"

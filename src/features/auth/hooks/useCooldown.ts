@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-/**
- * Countdown for "Resend" buttons, based on an absolute deadline so it can be
- * resumed after a refresh (see utils/sendLog) and stays accurate in background tabs.
- *
- * `start()` begins a fresh `seconds` countdown; `startUntil(ms)` resumes a saved deadline.
- * `initialUntil` may be a function so storage is only read on first render.
- */
+
 export function useCooldown(seconds = 30, initialUntil: number | (() => number) = 0) {
     const [until, setUntil] = useState(initialUntil);
     const [now, setNow] = useState(() => Date.now());

@@ -3,10 +3,7 @@ import gsap from "gsap";
 import useReducedMotion from "@/common/hooks/useReducedMotion";
 import { useSceneControls } from "../context/AuthSceneContext";
 
-/**
- * Staggers every `[data-in]` element inside `containerRef` into view whenever
- * `key` changes (i.e. on each new screen/step).
- */
+
 export function useStaggerIn(containerRef: RefObject<HTMLElement | null>, key: string) {
     const reduced = useReducedMotion();
 

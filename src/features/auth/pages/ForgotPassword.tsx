@@ -1,130 +1,35 @@
-import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import api from "@/common/api";
-import { EmailFormSchema, isEmailLike } from "../schemas";
-import { EmailFormSchemaType } from "../types";
-import { useAuthScene } from "../context/AuthSceneContext";
+import { useRef } from "react";
+import { isEmailLike } from "../schemas";
+import { useAuthScene, useSceneControls } from "../context/AuthSceneContext";
 import { useShake, useStaggerIn } from "../hooks/useStaggerIn";
-import { useCooldown } from "../hooks/useCooldown";
-import { apiMessage, apiStatus } from "../utils/apiError";
-import { latestResetSend, recordResetSend, resetLockUntil } from "../utils/sendLog";
+import { useForgotPassword } from "../hooks/useForgotPassword";
 import AuthHeading from "../components/ui/AuthHeading";
 import TextField from "../components/ui/TextField";
 import AuthButton from "../components/ui/AuthButton";
 import TextLink from "../components/ui/TextLink";
 import FormError from "../components/ui/FormError";
 
-type Step = "form" | "sent";
-
-/**
- * Sends the reset link. "User not found" (404) is shown as success too, so the
- * screen never reveals which emails have an account.
- */
-async function requestResetLink(email: string) {
-    try {
-        await api.post("/password/reset-link", { email });
-    } catch (error) {
-        if (apiStatus(error) !== 404) throw error;
-    }
-}
-
 export default function ForgotPassword() {
-    const [searchParams, setSearchParams] = useSearchParams();
-    // After a refresh on "?sent=1", bring back the "Check your inbox" screen for the last email sent.
-    const [restored] = useState(() => (searchParams.get("sent") === "1" ? latestResetSend() : null));
-
-    const [step, setStep] = useState<Step>(restored ? "sent" : "form");
-    const [sentTo, setSentTo] = useState(restored?.email ?? "");
-    const [serverError, setServerError] = useState<string | null>(null);
-    const [resending, setResending] = useState(false);
-    const cooldown = useCooldown(30, () => (restored ? resetLockUntil(restored.email) : 0));
-
-    // "?sent=1" with nothing remembered (expired or storage blocked): show the plain form.
-    useEffect(() => {
-        if (searchParams.get("sent") === "1" && !restored) setSearchParams({}, { replace: true });
-        // Only on first load.
-    }, []);
-
+    const containerRef = useRef<HTMLDivElement>(null);
+    const shake = useShake(containerRef);
+    const { hop } = useSceneControls();
     const {
-        register,
-        handleSubmit,
-        watch,
-        formState: { errors, isSubmitting },
-    } = useForm<EmailFormSchemaType>({
-        resolver: zodResolver(EmailFormSchema),
-        defaultValues: { email: restored?.email ?? "" },
-    });
-    const email = watch("email") ?? "";
+        step, email, sentTo, serverError,
+        register, errors, isSubmitting, onSubmit,
+        resend, isResending, cooldown, showForm,
+    } = useForgotPassword({ onFailure: shake, onResent: hop });
 
-    const { hop } = useAuthScene({
+    useAuthScene({
         filled: step === "sent" ? 2 : isEmailLike(email) ? 1 : 0,
         simmer: step === "sent" ? 1 : 0,
         caption: step === "sent" ? "Simmering…" : "Happens to every cook.",
     });
-
-    const containerRef = useRef<HTMLDivElement>(null);
     useStaggerIn(containerRef, step);
-    const shake = useShake(containerRef);
-
-    const showSent = (email: string) => {
-        setSentTo(email);
-        setStep("sent");
-        setSearchParams({ sent: "1" }, { replace: true });
-    };
-
-    const showForm = () => {
-        setServerError(null);
-        setStep("form");
-        setSearchParams({}, { replace: true });
-    };
-
-    /**
-     * Every send goes through here. If this email was sent to in the last 30 s
-     * (this tab, a refresh, or another tab), skip the API and just resume the countdown.
-     * Returns true when an email was actually requested.
-     */
-    const sendResetLink = async (email: string) => {
-        const lockedUntil = resetLockUntil(email);
-        if (lockedUntil) {
-            cooldown.startUntil(lockedUntil);
-            return false;
-        }
-        await requestResetLink(email);
-        recordResetSend(email);
-        cooldown.start();
-        return true;
-    };
-
-    const onSubmit = async ({ email }: EmailFormSchemaType) => {
-        setServerError(null);
-        try {
-            await sendResetLink(email);
-            showSent(email);
-        } catch (error) {
-            setServerError(apiMessage(error, "We couldn't send the link. Please try again."));
-            shake();
-        }
-    };
-
-    const resend = async () => {
-        if (cooldown.active || resending) return;
-        setServerError(null);
-        setResending(true);
-        try {
-            if (await sendResetLink(sentTo)) hop();
-        } catch (error) {
-            setServerError(apiMessage(error, "We couldn't send the link. Please try again."));
-        } finally {
-            setResending(false);
-        }
-    };
 
     return (
         <div ref={containerRef}>
             {step === "form" && (
-                <form noValidate onSubmit={handleSubmit(onSubmit, () => shake())} className="flex flex-col gap-[26px]">
+                <form noValidate onSubmit={onSubmit} className="flex flex-col gap-[26px]">
                     <div data-in className="self-start">
                         <TextLink to="/login" tone="muted">← Back to sign in</TextLink>
                     </div>
@@ -159,7 +64,7 @@ export default function ForgotPassword() {
                             variant="outline"
                             onClick={resend}
                             waiting={cooldown.active}
-                            loading={resending}
+                            loading={isResending}
                             loadingText="Sending…"
                         >
                             {cooldown.active ? `Resend in ${cooldown.label}` : "Resend email"}

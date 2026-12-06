@@ -1,14 +1,8 @@
-import { useRef, useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useNavigate } from "react-router-dom";
-import api from "@/common/api";
-import { isEmailLike, loginSchema } from "../schemas";
-import { LoginFormInputs } from "../types";
-import useAuthStore from "../store/auth";
+import { useRef } from "react";
+import { isEmailLike } from "../schemas";
 import { useAuthScene } from "../context/AuthSceneContext";
 import { useShake, useStaggerIn } from "../hooks/useStaggerIn";
-import { apiMessage, wait } from "../utils/apiError";
+import { useLogin } from "../hooks/useLogin";
 import AuthHeading from "../components/ui/AuthHeading";
 import TextField from "../components/ui/TextField";
 import PasswordField from "../components/ui/PasswordField";
@@ -17,33 +11,13 @@ import AuthButton from "../components/ui/AuthButton";
 import TextLink from "../components/ui/TextLink";
 import FormError from "../components/ui/FormError";
 
-type Step = "form" | "welcome";
-
-interface LoginResponse {
-    token: string;
-    message: string;
-    isAdmin: boolean;
-    isBanned: boolean;
-}
-
 export default function Login() {
-    const navigate = useNavigate();
-    const { setAccessToken } = useAuthStore();
-    const [step, setStep] = useState<Step>("form");
-    const [serverError, setServerError] = useState<string | null>(null);
-
+    const containerRef = useRef<HTMLDivElement>(null);
+    const shake = useShake(containerRef);
     const {
-        register,
-        handleSubmit,
-        watch,
-        formState: { errors, isSubmitting },
-    } = useForm<LoginFormInputs>({
-        resolver: zodResolver(loginSchema),
-        defaultValues: { email: "", password: "", rememberMe: true },
-    });
-
-    const email = watch("email") ?? "";
-    const password = watch("password") ?? "";
+        step, email, password, serverError, fieldError,
+        register, errors, isSubmitting, onSubmit,
+    } = useLogin({ onFailure: shake });
 
     useAuthScene({
         filled: step === "welcome" ? 3 : (isEmailLike(email) ? 1 : 0) + (password ? 1 : 0),
@@ -51,43 +25,12 @@ export default function Login() {
         caption: step === "welcome" ? "Dinner, sorted." : "Cook with what you already have.",
         celebrate: step === "welcome",
     });
-
-    const containerRef = useRef<HTMLDivElement>(null);
     useStaggerIn(containerRef, step);
-    const shake = useShake(containerRef);
-
-    const onSubmit = async (data: LoginFormInputs) => {
-        setServerError(null);
-        try {
-            const { data: res } = await api.post<LoginResponse>("/auth/login", data);
-
-            if (res.isBanned) {
-                navigate("/banned", { replace: true });
-                return;
-            }
-
-            setStep("welcome");
-            await wait(1100);
-            // Store the token only now: the /login route redirects as soon as a token exists.
-            setAccessToken(res.token);
-            navigate(res.isAdmin ? "/admin" : "/", { replace: true });
-        } catch (error) {
-            setServerError(apiMessage(error, "We couldn't sign you in. Please try again."));
-            shake();
-        }
-    };
-
-    const onInvalid = () => {
-        setServerError(null);
-        shake();
-    };
-
-    const fieldError = errors.email?.message ?? errors.password?.message;
 
     return (
         <div ref={containerRef}>
             {step === "form" && (
-                <form noValidate onSubmit={handleSubmit(onSubmit, onInvalid)} className="flex flex-col gap-7">
+                <form noValidate onSubmit={onSubmit} className="flex flex-col gap-7">
                     <AuthHeading title="Welcome back">Sign in to your recipes and favourites.</AuthHeading>
 
                     <div data-in data-fields className="flex flex-col gap-4">

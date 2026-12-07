@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.04 -0.54 4.08 4.08">
+  <style>
+    .ink { fill: #322a25; }
+    @media (prefers-color-scheme: dark) { .ink { fill: #f8f4ee; } }
+  </style>
+  <circle cx="0.975" cy="0.805" r="0.475" fill="#dca24a" />
+  <circle cx="1.995" cy="0.475" r="0.475" fill="#6b8a5e" />
+  <circle class="ink" cx="3.025" cy="0.805" r="0.475" />
+  <path d="M0 1H4A2 2 0 0 1 0 1Z" fill="#a65a3c" />
+</svg>

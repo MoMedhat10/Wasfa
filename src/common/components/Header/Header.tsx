@@ -6,6 +6,7 @@ import NavigationItems, { NavEntryLink, useNavItems } from "./NavigationItems";
 import WasfaLogo from "../WasfaLogo";
 import useHeaderScroll from "@/common/hooks/useHeaderScroll";
 import useReducedMotion from "@/common/hooks/useReducedMotion";
+import { lockScroll } from "@/common/lib/smoothScroll";
 
 export default function Header() {
     const [isOpen, setIsOpen] = useState(false);
@@ -24,6 +25,12 @@ export default function Header() {
         const onKey = (e: KeyboardEvent) => e.key === "Escape" && setIsOpen(false);
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
+    }, [isOpen]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        lockScroll(true);
+        return () => lockScroll(false);
     }, [isOpen]);
 
     useEffect(() => () => {
@@ -52,7 +59,13 @@ export default function Header() {
             className={`pointer-events-none sticky top-0 z-30 px-[clamp(12px,2vw,24px)] py-3 transition-transform duration-[350ms] ease-out ${hidden && !isOpen ? "-translate-y-[130%]" : ""}`}
         >
             <div
-                className={`pointer-events-auto mx-auto grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 rounded-pill border border-ink/8 pl-[22px] pr-2.5 shadow-[0_8px_30px_rgba(50,42,37,.07)] backdrop-blur-[16px] backdrop-saturate-[1.2] transition-[max-width,padding,background-color] duration-[400ms] ease-out ${compact ? "max-w-[980px] bg-canvas/86 py-1.5" : "max-w-[1180px] bg-canvas/72 py-2.5"}`}
+                aria-hidden
+                onClick={() => setIsOpen(false)}
+                className={`fixed inset-0 bg-ink/20 transition-opacity duration-300 lg:hidden ${isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"}`}
+            />
+
+            <div
+                className={`pointer-events-auto relative mx-auto grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 rounded-pill border border-ink/8 pl-[22px] pr-2.5 shadow-[0_8px_30px_rgba(50,42,37,.07)] backdrop-blur-[16px] backdrop-saturate-[1.2] transition-[max-width,padding,background-color] duration-[400ms] ease-out ${compact ? "max-w-[980px] bg-canvas/86 py-1.5" : "max-w-[1180px] bg-canvas/72 py-2.5"}`}
             >
                 <NavLink
                     ref={logoRef}
@@ -117,7 +130,7 @@ export default function Header() {
 
             <div
                 id="mobile-menu"
-                className={`mx-auto mt-2 max-w-[1180px] overflow-hidden rounded-[24px] border border-ink/8 bg-canvas/95 shadow-[0_8px_30px_rgba(50,42,37,.1)] backdrop-blur-[16px] transition-[max-height,opacity,visibility] duration-300 ease-out lg:hidden ${isOpen ? "pointer-events-auto visible max-h-[36rem] opacity-100" : "invisible max-h-0 opacity-0"}`}
+                className={`absolute inset-x-[clamp(12px,2vw,24px)] top-full mx-auto -mt-1 max-h-[calc(100dvh-112px)] max-w-[1180px] overflow-y-auto overscroll-contain rounded-[24px] border border-ink/8 bg-canvas/95 shadow-[0_8px_30px_rgba(50,42,37,.1)] backdrop-blur-[16px] transition-[opacity,translate,visibility] duration-300 ease-out lg:hidden ${isOpen ? "pointer-events-auto visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0"}`}
             >
                 <div className="p-2">
                     <NavigationItems onItemClick={() => setIsOpen(false)} />

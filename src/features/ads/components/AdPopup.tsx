@@ -16,6 +16,7 @@ const NO_AD_ROUTES = [
     '/users/:userId/reset-password/:token',
     '/banned',
     '/admin/*',
+    "/"
 ];
 
 export default function AdPopup() {

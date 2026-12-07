@@ -21,3 +21,10 @@ export function scrollToY(y: number, duration = 1.4) {
 export function scrollToTop() {
     scrollToY(0, 1.6);
 }
+
+/** Freeze page scrolling (e.g. under an open menu). Lenis ignores `overflow: hidden`, so stop it too. */
+export function lockScroll(locked: boolean) {
+    if (locked) current?.stop();
+    else current?.start();
+    document.documentElement.style.overflow = locked ? "hidden" : "";
+}

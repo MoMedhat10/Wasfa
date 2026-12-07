@@ -1,17 +1,9 @@
-import api from '@/common/api';
-import { getUserPlan } from '@/features/admin/users/utils';
-import useAuthStore from '@/features/auth/store/auth';
-import { useFetchUser } from '@/features/profile/hooks/useFetchUser';
-import { JwtPayload } from '@/features/recipe/components/reviewForm/ReviewForm';
-import { addToast } from '@heroui/react';
-import { isAxiosError } from 'axios';
-import { jwtDecode } from 'jwt-decode';
 import { Check, Star, Zap, Crown } from 'lucide-react';
-import { useState } from 'react';
+import { PlanTitle, useSubscribe } from '../hooks/useSubscribe';
 
 
 interface PricingCardProps {
-    title: "Free" | "Basic" | "Pro";
+    title: PlanTitle;
     price: string;
     period: string;
     searches: string;
@@ -66,51 +58,8 @@ export default function PricingCard({
     };
 
     const styles = getThemeStyles();
-    const { accessToken } = useAuthStore();
-    const decoded = accessToken ? jwtDecode<JwtPayload>(accessToken) : null;
-    const { user } = useFetchUser(decoded?._id!);
-    const priceId = title === "Basic" ? import.meta.env.VITE_STRIPE_BASIC_PLAN_PRICE_ID : title === "Pro" ? import.meta.env.VITE_STRIPE_PRO_PLAN_PRICE_ID : null;
-    const [loading , setLoading] = useState(false);
-    
-     const currentPlan = title.toLocaleUpperCase() === getUserPlan(user!);
-
-
-    const handleSubscribe = async (priceId: string) => {
-        
-        if (!accessToken) {
-            addToast({
-                title: 'Please login first',
-                description: 'Please login first to access this feature',
-                color: 'danger',
-            })
-            return
-        }
-         
-        if(!priceId) return;
-
-        try {
-            setLoading(true);
-            const response = await api.post("/payments/checkout-session" , {
-                priceId,
-            })
-
-            const session = response.data;
-            window.location.href = session.url;
-        } catch (error:unknown) {
-            console.log(error)
-            if(isAxiosError(error)){
-                addToast({
-                    title: 'Error',
-                    description: error.response?.data?.message || "Something went wrong",
-                    color: 'danger',
-                })
-            }
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    
+    const { subscribe, loading, isCurrent } = useSubscribe();
+    const currentPlan = isCurrent(title);
 
     return (
         <div className={`flex flex-col relative bg-white rounded-2xl shadow-xl overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl h-full ${isPopular ? styles.popularBorder : ''}`}>
@@ -144,7 +93,7 @@ export default function PricingCard({
                     ))}
                 </ul>
 
-                <button disabled={loading || currentPlan} onClick={() => handleSubscribe(priceId)}  className={`w-full text-center py-4 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer rounded-xl font-bold transition-all transform active:scale-[0.98] ${styles.buttonBg}`}>
+                <button disabled={loading !== null || currentPlan} onClick={() => subscribe(title)}  className={`w-full text-center py-4 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer rounded-xl font-bold transition-all transform active:scale-[0.98] ${styles.buttonBg}`}>
                     {currentPlan ? "Current Plan" : buttonText}
                 </button>
             </div>

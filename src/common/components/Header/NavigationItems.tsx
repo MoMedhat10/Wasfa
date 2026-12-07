@@ -1,76 +1,98 @@
-
 import { NavLink } from "react-router-dom";
-import { Home, Search, CreditCard, LogIn, UserPlus, User, Heart, LayoutDashboard  } from "lucide-react";
-import { NavigationItemsProps, NavItem } from "@/common/interfacess";
+import { jwtDecode } from "jwt-decode";
+import { BookOpen, Search, CreditCard, LogIn, UserPlus, User, Heart, LayoutDashboard, LogOut, Info } from "lucide-react";
+import { NavigationItemsProps } from "@/common/interfacess";
 import useAuthStore from "@/features/auth/store/auth";
 import { useLogout } from "@/common/hooks/useLogout";
-import { jwtDecode } from "jwt-decode";
 import { JwtPayload } from "@/features/recipe/components/reviewForm/ReviewForm";
 import { useFetchUser } from "@/features/profile/hooks/useFetchUser";
 import { getUserPlan } from "@/features/admin/users/utils";
+import type { LucideIcon } from "lucide-react";
 
+export interface NavEntry {
+    name: string;
+    path: string;
+    icon: LucideIcon;
+}
 
-
-
-export default function NavigationItems({ isMobile = false, onItemClick }: NavigationItemsProps) {
-    
+export function useNavItems() {
     const { accessToken } = useAuthStore();
     const decoded = accessToken ? jwtDecode<JwtPayload>(accessToken) : null;
     const { user } = useFetchUser(decoded?._id!);
-    const currPlan = getUserPlan(user!);
-    const [handleLogout , loading] = useLogout();
-     
+    const plan = getUserPlan(user!);
+    const [logout, loggingOut] = useLogout();
+    const isAdmin = Boolean(decoded?.isAdmin);
+    const isLoggedIn = Boolean(accessToken);
 
-    const navigationItems = [
-        { name: "Home", path: "/", icon: Home, show: true },
+    const main: NavEntry[] = [
+        { name: "Recipes", path: "/", icon: BookOpen, show: true },
         { name: "Search", path: "/search", icon: Search, show: true },
-        { name: "Plans", path: "/plans", icon: CreditCard, show: !decoded?.isAdmin },
-        { name: "Login", path: "/login", icon: LogIn, show: !accessToken },
-        { name: "Register", path: "/register", icon: UserPlus, isButton: true, show: !accessToken },
-        {name: "Profile", path: "/profile", icon: User, show: Boolean(accessToken && !decoded?.isAdmin) },
-        {name: "Favorites", path: "/favorites", icon: Heart, show: Boolean(accessToken && !decoded?.isAdmin && currPlan !== "FREE")},
-        {name: "Dashboard", path: "/admin", icon: LayoutDashboard , show: Boolean(accessToken && decoded?.isAdmin)},
-       
-    ];
+        { name: "Plans", path: "/plans", icon: CreditCard, show: !isAdmin },
+        { name: "Favorites", path: "/favorites", icon: Heart, show: isLoggedIn && !isAdmin && plan !== "FREE" },
+        { name: "About", path: "#", icon: Info, show: true },
+    ].filter((i) => i.show);
 
-   
+    const account: NavEntry[] = [
+        { name: "Sign in", path: "/login", icon: LogIn, show: !isLoggedIn },
+        { name: "Profile", path: "/profile", icon: User, show: isLoggedIn && !isAdmin },
+        { name: "Dashboard", path: "/admin", icon: LayoutDashboard, show: isLoggedIn && isAdmin },
+    ].filter((i) => i.show);
 
-    const renderNavLink = (item: NavItem) => {
-        const Icon = item.icon;
-        const baseClasses = isMobile
-            ? "flex items-center space-x-3 text-gray-600 hover:text-orange-500 px-2 py-3 rounded-md transition-colors duration-200"
-            : "flex items-center space-x-2 text-gray-600 hover:text-orange-500 px-4 py-2 rounded-md transition-colors duration-200";
+    const cta: NavEntry | null = isLoggedIn ? null : { name: "Get started", path: "/register", icon: UserPlus };
 
-        const buttonClasses = item.isButton
-            ? isMobile
-                ? "flex items-center space-x-3 rounded-md bg-orange-500 px-4 py-3 text-white hover:bg-orange-600 transition-colors duration-200"
-                : "flex items-center space-x-2 rounded-md bg-orange-500 px-6 py-2 text-white hover:bg-orange-600 transition-colors duration-200"
-            : baseClasses;
+    return { main, account, cta, isLoggedIn, logout, loggingOut };
+}
 
-        const activeClasses = item.isButton
-            ? "ring-2 ring-orange-500 ring-offset-2"
-            : "font-bold text-orange-500 bg-orange-50";
+export function NavEntryLink({ entry, className, onClick, children, ...rest }: {
+    entry: NavEntry;
+    className: (isActive: boolean) => string;
+    onClick?: () => void;
+    children: React.ReactNode;
+} & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "className" | "onClick" | "children">) {
+    if (entry.path === "#") {
+        return <a href="#" className={className(false)} onClick={onClick} {...rest}>{children}</a>;
+    }
+    return (
+        <NavLink to={entry.path} end={entry.path === "/"} className={({ isActive }) => className(isActive)} onClick={onClick} {...rest}>
+            {children}
+        </NavLink>
+    );
+}
 
-        return item.show && (
-            <NavLink
-                key={item.path}
-                to={item.path}
-                className={({ isActive }) =>
-                    `${buttonClasses} ${isActive && !item.isButton ? activeClasses : ""}  ${isActive && item.isButton ? activeClasses : ""}`
-                }
-                onClick={onItemClick}
-            >
-                <Icon size={18} />
-                <span className="font-medium">{item.name}</span>
-            </NavLink>
-        );
-    };
+export default function NavigationItems({ onItemClick }: NavigationItemsProps) {
+    const { main, account, cta, isLoggedIn, logout, loggingOut } = useNavItems();
+
+    const row = (isActive: boolean) =>
+        `flex items-center gap-3 rounded-[14px] px-3 py-3 text-[15px] transition-colors ${isActive ? "bg-surface-muted text-primary" : "text-ink hover:text-primary"}`;
 
     return (
-        <nav className={isMobile ? "flex flex-col space-y-3" : "flex items-center space-x-4"}>
-            {navigationItems.map((item) => renderNavLink(item))}
-            {accessToken && (
-                <button disabled={loading} onClick={handleLogout} className={`bg-red-500 font-semibold cursor-pointer hover:bg-red-600 text-white px-6 py-2 rounded-lg `}>  Logout</button>
+        <nav aria-label="Main" className="flex flex-col">
+            {[...main, ...account].map((item) => (
+                <NavEntryLink key={item.name} entry={item} className={row} onClick={onItemClick}>
+                    <item.icon size={18} aria-hidden />
+                    <span>{item.name}</span>
+                </NavEntryLink>
+            ))}
+            {cta && (
+                <NavEntryLink
+                    entry={cta}
+                    onClick={onItemClick}
+                    className={() => "mt-2 flex items-center justify-center gap-2 rounded-pill bg-ink px-4 py-3 text-[15px] text-canvas transition-colors hover:bg-primary"}
+                >
+                    <cta.icon size={18} aria-hidden />
+                    <span>{cta.name}</span>
+                </NavEntryLink>
+            )}
+            {isLoggedIn && (
+                <button
+                    type="button"
+                    disabled={loggingOut}
+                    onClick={logout}
+                    className="flex cursor-pointer items-center gap-3 rounded-[14px] px-3 py-3 text-left text-[15px] text-ink-muted transition-colors hover:text-danger disabled:opacity-50"
+                >
+                    <LogOut size={18} aria-hidden />
+                    <span>{loggingOut ? "Signing out…" : "Log out"}</span>
+                </button>
             )}
         </nav>
     );

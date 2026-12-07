@@ -1,6 +1,7 @@
 import { Star, Clock, ChefHat, Lock, Users } from 'lucide-react';
 import { Recipe } from '../../types/Recipe';
 import { useNavigate } from 'react-router-dom';
+import { getRecipeRating } from '@/common/utils/recipeRating';
 
 interface RecipeCardProps {
   recipe: Recipe;
@@ -9,11 +10,7 @@ interface RecipeCardProps {
 export default function RecipeCard({ recipe }: RecipeCardProps) {
   const navigate = useNavigate();
 
-  const avgRating = recipe.comments?.length
-    ? recipe.comments.reduce((acc, comment) => acc + (Number(comment.rating) || 0), 0) / recipe.comments.length
-    : 0;
-
-  const ratingValue = avgRating > 0 ? avgRating.toFixed(1) : 'New';
+  const ratingValue = getRecipeRating(recipe);
   const plan = recipe.premium ? 'Pro' : 'Free';
 
   return (

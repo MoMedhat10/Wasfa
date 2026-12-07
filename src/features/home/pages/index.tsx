@@ -1,46 +1,43 @@
-import HeroSection from "../components/Hero"
-import RecipeGallery from '../../../common/components/recipeGallery/RecipeGallery';
-import HowItWorks from '../components/HowItWorks';
-import { useSearchParams } from "react-router-dom";
-import { RecipeDefaults } from "../services";
-import { filterType, limit, sortByType, sortType } from "../types";
+import { jwtDecode } from "jwt-decode";
 import useAuthStore from "@/features/auth/store/auth";
 import { useFetchUser } from "@/features/profile/hooks/useFetchUser";
-import { jwtDecode } from "jwt-decode";
 import { JwtPayload } from "@/features/recipe/components/reviewForm/ReviewForm";
-
+import useReducedMotion from "@/common/hooks/useReducedMotion";
+import useHomeMotion from "../hooks/useHomeMotion";
+import { CtaTarget } from "../constants";
+import HeroDeck from "../components/HeroDeck";
+import ScrollStory from "../components/ScrollStory";
+import HomeGallery from "../components/HomeGallery";
+import PlansSection from "../components/PlansSection";
+import HomeFaq from "../components/HomeFaq";
+import StepsBand from "../components/StepsBand";
+import ViewBubble from "../components/ViewBubble";
 
 export default function Home() {
-    const [searchParams] = useSearchParams();
     const { accessToken } = useAuthStore();
     const decoded = accessToken ? jwtDecode<JwtPayload>(accessToken) : null;
     const { user } = useFetchUser(decoded?._id!);
 
-    const isPremiumUser = user?.subscription?.status === "active" ? "" : "free";
+    const isPremium = user?.subscription?.status === "active";
+    const type = isPremium ? "" : "free";
 
-    const sortBy = (searchParams.get('sortBy') as sortByType) || 'name';
-    const sortType = (searchParams.get('sort') as sortType) || 'asc';
-    const filterBy = (searchParams.get('filter') as filterType) || 'all';
-    const limit = (parseInt(searchParams.get('limit') || '6')) as limit;
-    const page = (parseInt(searchParams.get('page') || '1')) as number;
+    const reduced = useReducedMotion();
+    const scrollToId = useHomeMotion(reduced);
+    const browse = () => scrollToId("gallery");
 
-    const queryParams: RecipeDefaults = {
-        sortBy,
-        sortType,
-        filterBy,
-        limit,
-        ingredients: [],
-        page,
-        type: isPremiumUser
-    };
-
-    
+    const cta: CtaTarget = accessToken
+        ? { label: "Start cooking", to: "/search" }
+        : { label: "Start cooking — free", to: "/register" };
 
     return (
-        <div>
-            <HeroSection />
-            <RecipeGallery isPremium={user?.subscription?.status === "active" ? true : false}  queryParams={queryParams} />
-            <HowItWorks /> 
+        <div className="min-h-screen bg-canvas text-ink">
+            <ViewBubble reduced={reduced} />
+            <HeroDeck type={type} reduced={reduced} onBrowse={browse} />
+            <ScrollStory reduced={reduced} cta={cta} onBrowse={browse} />
+            <HomeGallery isPremium={isPremium} type={type} reduced={reduced} />
+            {!decoded?.isAdmin && <PlansSection reduced={reduced} />}
+            <HomeFaq reduced={reduced} />
+            <StepsBand reduced={reduced} cta={cta} />
         </div>
-    )
+    );
 }

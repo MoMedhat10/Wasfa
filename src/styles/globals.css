@@ -29,6 +29,9 @@
   --color-ink-brand: #322a25;
   --color-ink-dark: #1f1915;
   --color-mustard: #dca24a;
+  --color-wheat: #f1e3c8;
+  --color-amber: #c27f2e;
+  --color-taupe: #cbbfb2;
   --color-sage: #6b8a5e;
   --color-brick: #b3402a;
 
@@ -113,6 +116,18 @@
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Lenis smooth scroll (home page) */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  .lenis.lenis-stopped {
+    overflow: clip;
   }
 
   ::placeholder {

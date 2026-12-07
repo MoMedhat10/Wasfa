@@ -4,21 +4,26 @@ import { MobileMenuButtonProps } from "@/common/interfacess";
 export default function MobileMenuButton({ isOpen, onClick }: MobileMenuButtonProps) {
     return (
         <button
+            type="button"
             onClick={onClick}
-            className="text-gray-600 hover:text-orange-500 focus:outline-none"
+            aria-expanded={isOpen}
+            aria-controls="mobile-menu"
+            aria-label={isOpen ? "Close menu" : "Open menu"}
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink transition-colors hover:bg-surface-muted focus-visible:shadow-focus focus-visible:outline-none"
         >
             <svg
-                className="h-6 w-6 cursor-pointer"
+                className="h-6 w-6"
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
+                aria-hidden
             >
                 <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth={2}
-                    d={isOpen ? "M6 18L18 6M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"}
+                    strokeWidth={1.75}
+                    d={isOpen ? "M6 18L18 6M6 6l12 12" : "M4 7h16M4 12h16M4 17h16"}
                 />
             </svg>
         </button>

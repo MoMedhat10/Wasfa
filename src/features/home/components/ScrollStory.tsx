@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { BowlScene } from "@/common/three/bowlScene";
-import { CtaTarget, HATCH } from "../constants";
+import { CtaTarget } from "../constants";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -23,9 +23,9 @@ const CAPTIONS = ["eggs · tomato · onion", "matching 3 recipes…", "rated 4.9
 
 // Illustrative matches that fan out of the bowl in step 2.
 const FAN = [
-    { name: "Shakshuka", tint: "#f1e3c8", match: "you have 3/4" },
-    { name: "Menemen", tint: "#f0d9a8", match: "you have 3/4" },
-    { name: "Koshari", tint: "#e8cfc0", match: "you have 2/5" },
+    { name: "Shakshuka", tint: "#f1e3c8", img: "/images/story/shakshuka.webp", match: "you have 3/4" },
+    { name: "Menemen", tint: "#f0d9a8", img: "/images/story/menemen.webp", match: "you have 3/4" },
+    { name: "Koshari", tint: "#e8cfc0", img: "/images/story/koshari.webp", match: "you have 2/5" },
 ];
 
 const FILL_ORDER = [0, 1, 2, 3, 4];
@@ -163,7 +163,9 @@ export default function ScrollStory({ reduced, cta, onBrowse }: ScrollStoryProps
                             data-fan
                             className="absolute left-1/2 top-[9%] z-[1] -ml-[75px] hidden w-[150px] rounded-[14px] bg-surface p-1.5 opacity-0 shadow-[0_10px_30px_rgba(50,42,37,.14)] md:block"
                         >
-                            <div className="flex h-[84px] items-end rounded-[9px] p-1.5" style={{ backgroundColor: f.tint, backgroundImage: HATCH }} />
+                            <div className="h-[84px] overflow-hidden rounded-[9px]" style={{ backgroundColor: f.tint }}>
+                                <img src={f.img} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" />
+                            </div>
                             <div className="flex flex-col gap-px px-1 pb-0.5 pt-1.5">
                                 <span className="font-display text-[15px]">{f.name}</span>
                                 <span className="text-[11px] text-success">{f.match}</span>

@@ -1,45 +1,73 @@
-import ProfileHeader from "../components/ProfileHeader";
-import SubscriptionCard from "../components/SubscriptionCard";
-import ActivityStats from "../components/ActivityStats";
-import RecentComments from "../components/RecentComments";
-import FavoriteRecipes from "../components/FavoriteRecipes";
-import { useFetchUser } from "../hooks/useFetchUser";
-import useAuthStore from "@/features/auth/store/auth";
+import { useRef } from "react";
 import { jwtDecode } from "jwt-decode";
+import useAuthStore from "@/features/auth/store/auth";
 import { JwtPayload } from "@/common/types/Jwt";
-import ProfilePageSkeleton from "./ProfilePageSkeleton";
 import { getUserPlan } from "@/features/admin/users/utils";
+import useReducedMotion from "@/common/hooks/useReducedMotion";
+import useMagnet from "@/common/hooks/useMagnet";
+import { useFetchUser } from "../hooks/useFetchUser";
+import useRemoveFavorite from "../hooks/useRemoveFavorite";
+import useProfileMotion from "../hooks/useProfileMotion";
+import { PREVIEW_COUNT } from "../constants";
+import LibraryCard from "../components/LibraryCard";
+import PlanPanel from "../components/PlanPanel";
+import RecipeBox from "../components/RecipeBox";
+import ProfileNotes from "../components/ProfileNotes";
+import UndoToast from "../components/UndoToast";
+import { CONTAINER, KraftBoard, TableclothBand, pageBackground } from "../components/Backdrops";
+import ProfilePageSkeleton from "./ProfilePageSkeleton";
 
 export default function ProfilePage() {
     const { accessToken } = useAuthStore();
-    const {_id: userId} = jwtDecode<JwtPayload>(accessToken!);
-    const { user , isPending } = useFetchUser(userId);
-    const currentPlan = getUserPlan(user!);
+    const { _id: userId } = jwtDecode<JwtPayload>(accessToken!);
+    const { user, isPending } = useFetchUser(userId);
+    const reduced = useReducedMotion();
+    const rootRef = useRef<HTMLElement>(null);
+    const { hidden, pending, remove, undo } = useRemoveFavorite(userId);
 
-    if(isPending) {
-        return <ProfilePageSkeleton />
-    }
+    useMagnet(reduced);
+    useProfileMotion(rootRef, !!user, reduced);
+
+    if (isPending || !user) return <ProfilePageSkeleton />;
+
+    const plan = getUserPlan(user);
+    const canSave = plan !== "FREE";
+    // Favourites are stored oldest first; hide any removed while their Undo is open.
+    const saved = user.favoriteRecipes.filter((r) => !hidden.includes(r.id));
+    const recent = saved.slice(-PREVIEW_COUNT).reverse();
+    const notes = user.comments ?? [];
+    const avgGiven = notes.length ? notes.reduce((a, n) => a + (Number(n.rating) || 0), 0) / notes.length : null;
 
     return (
-        <div className="bg-orange-50/30 min-h-screen py-8 md:py-12">
-            <div className="container mx-auto px-4 max-w-7xl">
-                <ProfileHeader email={user?.email!} name={user?.username!} joinedAt={user?.createdAt!} isPremium={user?.subscription?.status === 'active' || null} />
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Left Column - Stats & Info */}
-                    <div className="lg:col-span-1 space-y-8">
-                        <SubscriptionCard isPremium={user?.subscription?.status === 'active' || null} />
-                        <ActivityStats totalComments={user?.comments.length!} totalRecipes={user?.favoriteRecipes.length!} />
-                    </div>
-
-                    {/* Right Column - Content */}
-                    <div className="lg:col-span-2 space-y-8">
-                        <RecentComments comments={user?.comments!} />
-                        <FavoriteRecipes plan={currentPlan} favoriteRecipes={user?.favoriteRecipes!} />
-                    </div>
+        <main ref={rootRef} className="relative" style={pageBackground}>
+            <TableclothBand label="Your account">
+                <div className="flex flex-wrap items-stretch gap-[clamp(28px,3.6vw,48px)]">
+                    <LibraryCard
+                        name={user.username}
+                        email={user.email}
+                        joinedAt={user.createdAt}
+                        plan={plan}
+                        noteCount={notes.length}
+                        savedCount={canSave ? saved.length : 0}
+                        avgGiven={avgGiven}
+                    />
+                    <PlanPanel
+                        plan={plan}
+                        periodEnd={user.subscription?.currentPeriodEnd}
+                        cancelAtPeriodEnd={user.subscription?.cancelAtPeriodEnd}
+                    />
                 </div>
+            </TableclothBand>
+
+            <div className={CONTAINER}>
+                <RecipeBox plan={plan} recipes={recent} savedCount={saved.length} reduced={reduced} onRemove={remove} />
             </div>
-        </div>
+
+            <KraftBoard>
+                <ProfileNotes notes={notes.slice(0, PREVIEW_COUNT)} reduced={reduced} />
+            </KraftBoard>
+
+            <UndoToast name={pending?.name ?? null} onUndo={undo} />
+        </main>
     );
 }
- 

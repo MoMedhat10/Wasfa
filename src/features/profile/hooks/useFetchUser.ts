@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { fetchUser as fetchUserService } from "../services"
-import { Recipe } from "@/common/types/Recipe";
-import { Review } from "@/features/admin/reviews/components/ReviewRow";
+import { Recipe, Review } from "@/common/types/Recipe";
 
 type SubscriptionType = {
     _id: string;
@@ -9,7 +8,14 @@ type SubscriptionType = {
     stripeSubscriptionId: string;
     stripePriceId: string;
     status: string;
+    currentPeriodStart?: string;
+    currentPeriodEnd?: string;
+    cancelAtPeriodEnd?: boolean;
 }
+
+export type NoteRecipe = { id?: string; _id?: string; name: string } | string | null;
+
+export type ProfileNote = Omit<Review, "recipe"> & { recipe: NoteRecipe };
 
 export interface QueryResponse {
     id: string;
@@ -18,7 +24,7 @@ export interface QueryResponse {
     isBanned: boolean;
     subscription: SubscriptionType;
     favoriteRecipes: Recipe[];
-    comments: Review[];
+    comments: ProfileNote[];
     createdAt: string;
 }
 
@@ -29,4 +35,4 @@ export const useFetchUser = (userId: string) => {
         enabled: !!userId,
     })
     return { user , isPending , isError , refetch }
-} 
+}

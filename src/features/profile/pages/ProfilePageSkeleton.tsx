@@ -1,79 +1,41 @@
+import { CONTAINER, TableclothBand, pageBackground } from "../components/Backdrops";
 
+const bar = "rounded bg-surface-muted";
+
+/** Placeholder shapes in the profile layout while the user loads. */
 export default function ProfilePageSkeleton() {
     return (
-        <div className="bg-orange-50/30 min-h-screen py-8 md:py-12">
-            <div className="container mx-auto px-4 max-w-7xl animate-pulse">
-
-                {/* Header Skeleton */}
-                <div className="bg-white rounded-[2rem] shadow-sm overflow-hidden border border-gray-100 mb-6">
-                    {/* Cover Image Placeholder */}
-                    <div className="h-32 md:h-48 bg-gray-200" />
-
-                    <div className="px-6 pb-6 relative">
-                        {/* Avatar Placeholder */}
-                        <div className="absolute -top-12 left-1/2 -translate-x-1/2 md:-translate-x-0 md:-top-16 md:left-10">
-                            <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-white bg-gray-300"></div>
+        <main aria-busy aria-label="Loading your profile" className="animate-pulse pb-[clamp(56px,7vw,96px)]" style={pageBackground}>
+            <TableclothBand>
+                <div className="flex flex-wrap items-stretch gap-[clamp(28px,3.6vw,48px)]">
+                    <div className="flex min-w-0 flex-[1.7_1_520px] flex-col rounded-[4px] border-[1.5px] border-line-strong bg-paper">
+                        <div className="flex justify-between border-b-[1.5px] border-line-strong px-7 py-3.5">
+                            <span className={`h-3 w-36 ${bar}`} />
+                            <span className={`h-3 w-32 ${bar}`} />
                         </div>
-
-                        <div className="mt-14 md:mt-16 md:ml-40 flex flex-col md:flex-row items-center md:items-end justify-between gap-4">
-                            <div className="w-full text-center md:text-left">
-                                {/* Name Placeholder */}
-                                <div className="h-8 w-48 bg-gray-300 rounded mx-auto md:mx-0 mb-3" />
-                                {/* Meta Info Placeholders */}
-                                <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
-                                    <div className="h-4 w-40 bg-gray-200 rounded" />
-                                    <div className="h-4 w-32 bg-gray-200 rounded" />
-                                </div>
+                        <div className="flex flex-1 items-center gap-7 px-7 py-9">
+                            <span className={`aspect-square w-[clamp(84px,9vw,112px)] ${bar}`} />
+                            <div className="flex flex-1 flex-col gap-3">
+                                <span className={`h-12 w-2/3 ${bar}`} />
+                                <span className={`h-4 w-1/2 ${bar}`} />
                             </div>
-                            {/* Action Button Placeholder */}
-                            <div className="h-10 w-32 bg-gray-300 rounded-xl" />
                         </div>
+                        <div className="flex gap-8 border-t-[1.5px] border-line-strong px-7 py-4">
+                            {[0, 1, 2].map((i) => <span key={i} className={`h-9 w-16 ${bar}`} />)}
+                        </div>
+                    </div>
+                    <div className="flex min-h-[280px] min-w-0 flex-[1_1_300px] flex-col gap-4 rounded-[4px] border-[1.5px] border-line-strong p-7">
+                        <span className={`h-3 w-20 ${bar}`} />
+                        <span className={`h-11 w-28 ${bar}`} />
+                        {[0, 1, 2].map((i) => <span key={i} className={`h-4 w-3/4 ${bar}`} />)}
+                        <span className={`mt-auto h-12 w-40 rounded-pill bg-surface-muted`} />
                     </div>
                 </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Left Column */}
-                    <div className="lg:col-span-1 space-y-8">
-                        {/* Subscription Skeleton */}
-                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-orange-100 space-y-4">
-                            <div className="h-6 w-1/2 bg-gray-200 rounded" />
-                            <div className="h-20 w-full bg-gray-100 rounded-xl" />
-                        </div>
-
-                        {/* Activity Stats Skeleton */}
-                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-orange-100">
-                            <div className="h-6 w-1/3 bg-gray-200 rounded mb-6" />
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="h-24 bg-gray-50 rounded-xl" />
-                                <div className="h-24 bg-gray-50 rounded-xl" />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Right Column */}
-                    <div className="lg:col-span-2 space-y-8">
-                        {/* Recent Comments Skeleton */}
-                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-orange-100">
-                            <div className="h-6 w-40 bg-gray-200 rounded mb-6" />
-                            <div className="space-y-4">
-                                {[1, 2, 3].map((i) => (
-                                    <div key={i} className="h-24 bg-gray-50 rounded-xl w-full" />
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* Favorites Skeleton */}
-                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-orange-100">
-                            <div className="h-6 w-40 bg-gray-200 rounded mb-6" />
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {[1, 2].map((i) => (
-                                    <div key={i} className="aspect-[4/5] bg-gray-50 rounded-xl" />
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            </TableclothBand>
+            <div className={`flex flex-col gap-8 ${CONTAINER}`}>
+                <span className={`h-12 w-72 max-w-full ${bar}`} />
+                <span className="mt-[30px] min-h-[clamp(260px,26vw,320px)] rounded-[6px] bg-surface-muted" />
             </div>
-        </div>
+        </main>
     );
 }

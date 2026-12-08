@@ -6,7 +6,7 @@ import api from "@/common/api";
 import { getUserPlan } from "@/features/admin/users/utils";
 import useAuthStore from "@/features/auth/store/auth";
 import { useFetchUser } from "@/features/profile/hooks/useFetchUser";
-import { JwtPayload } from "@/features/recipe/components/reviewForm/ReviewForm";
+import { JwtPayload } from "@/common/types/Jwt";
 
 export type PlanTitle = "Free" | "Basic" | "Pro";
 

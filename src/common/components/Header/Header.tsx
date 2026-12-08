@@ -56,7 +56,7 @@ export default function Header() {
 
     return (
         <header
-            className={`pointer-events-none sticky top-0 z-30 px-[clamp(12px,2vw,24px)] py-3 transition-transform duration-[350ms] ease-out ${hidden && !isOpen ? "-translate-y-[130%]" : ""}`}
+            className={`print:hidden pointer-events-none sticky top-0 z-30 px-[clamp(12px,2vw,24px)] py-3 transition-transform duration-[350ms] ease-out ${hidden && !isOpen ? "-translate-y-[130%]" : ""}`}
         >
             <div
                 aria-hidden

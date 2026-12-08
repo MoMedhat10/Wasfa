@@ -4,7 +4,7 @@ import FavoriteRecipesError from "../components/FavoriteRecipesError";
 import FavoriteRecipesNotFound from "../components/FavoriteRecipesNotFound";
 import useAuthStore from "@/features/auth/store/auth";
 import { jwtDecode } from "jwt-decode";
-import { JwtPayload } from "@/features/recipe/components/reviewForm/ReviewForm";
+import { JwtPayload } from "@/common/types/Jwt";
 import { useFetchUser } from "@/features/profile/hooks/useFetchUser";
 import { getUserPlan } from "@/features/admin/users/utils";
 import { Navigate } from "react-router-dom";

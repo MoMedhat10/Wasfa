@@ -1,7 +1,7 @@
 import { jwtDecode } from "jwt-decode";
 import useAuthStore from "@/features/auth/store/auth";
 import { useFetchUser } from "@/features/profile/hooks/useFetchUser";
-import { JwtPayload } from "@/features/recipe/components/reviewForm/ReviewForm";
+import { JwtPayload } from "@/common/types/Jwt";
 import useReducedMotion from "@/common/hooks/useReducedMotion";
 import useHomeMotion from "../hooks/useHomeMotion";
 import { CtaTarget } from "../constants";
@@ -12,6 +12,8 @@ import PlansSection from "../components/PlansSection";
 import HomeFaq from "../components/HomeFaq";
 import StepsBand from "../components/StepsBand";
 import ViewBubble from "../components/ViewBubble";
+import Footer from "@/common/components/footer";
+import Header from "@/common/components/Header/Header";
 
 export default function Home() {
     const { accessToken } = useAuthStore();
@@ -30,14 +32,18 @@ export default function Home() {
         : { label: "Start cooking — free", to: "/register" };
 
     return (
-        <div className="min-h-screen bg-canvas text-ink">
-            <ViewBubble reduced={reduced} />
-            <HeroDeck type={type} reduced={reduced} onBrowse={browse} />
-            <ScrollStory reduced={reduced} cta={cta} onBrowse={browse} />
-            <HomeGallery isPremium={isPremium} type={type} reduced={reduced} />
-            {!decoded?.isAdmin && <PlansSection reduced={reduced} />}
-            <HomeFaq reduced={reduced} />
-            <StepsBand reduced={reduced} cta={cta} />
-        </div>
+        <>
+            <Header />
+            <div className="min-h-screen bg-canvas text-ink">
+                <ViewBubble reduced={reduced} />
+                <HeroDeck type={type} reduced={reduced} onBrowse={browse} />
+                <ScrollStory reduced={reduced} cta={cta} onBrowse={browse} />
+                <HomeGallery isPremium={isPremium} type={type} reduced={reduced} />
+                {!decoded?.isAdmin && <PlansSection reduced={reduced} />}
+                <HomeFaq reduced={reduced} />
+                <StepsBand reduced={reduced} cta={cta} />
+            </div>
+            <Footer wordmark />
+        </>
     );
 }

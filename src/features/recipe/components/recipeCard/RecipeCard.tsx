@@ -1,0 +1,49 @@
+import { Recipe } from "@/common/types/Recipe";
+import Ingredients from "../ingredients/Ingredients";
+import Instructions from "../instructions/Instructions";
+
+interface RecipeCardProps {
+    recipe: Recipe;
+    got: Set<number>;
+    done: Set<number>;
+    onToggleIngredient: (index: number) => void;
+    onToggleStep: (index: number) => void;
+    onResetSteps: () => void;
+    reduced: boolean;
+}
+
+export default function RecipeCard({ recipe, got, done, onToggleIngredient, onToggleStep, onResetSteps, reduced }: RecipeCardProps) {
+    return (
+        <article
+            data-recipe-card=""
+            className="flex min-w-0 flex-[1_1_600px] flex-col overflow-hidden rounded-[4px] border-[1.5px] border-ink bg-paper shadow-[6px_6px_0_var(--color-ink)] print:shadow-none"
+        >
+            <div className="grid grid-cols-1 border-b-[1.5px] border-ink sm:grid-cols-[minmax(0,1fr)_minmax(160px,34%)]">
+                <div className="flex min-w-0 flex-col justify-center gap-3 p-[clamp(20px,3vw,36px)]">
+                    <span className="text-eyebrow font-medium uppercase tracking-[.14em] text-primary">{recipe.level}</span>
+                    <h1 className="m-0 text-balance font-display text-[clamp(44px,5.4vw,76px)] font-normal leading-[.95] tracking-[-.02em]">
+                        {recipe.name}
+                    </h1>
+                    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 text-body text-ink-muted">
+                        <span>Serves {recipe.servings}</span>
+                        <span aria-hidden className="text-line-strong">·</span>
+                        <span>{recipe.cookTime} min</span>
+                    </div>
+                    {recipe.description && (
+                        <p className="m-0 max-w-[30em] text-pretty text-body leading-[1.55] text-ink-muted">{recipe.description}</p>
+                    )}
+                </div>
+                <div className="relative min-h-[240px] overflow-hidden border-t-[1.5px] border-ink bg-wheat bg-[repeating-linear-gradient(135deg,rgba(50,42,37,.06)_0_2px,transparent_2px_12px)] sm:border-l-[1.5px] sm:border-t-0">
+                    {recipe.image?.url && (
+                        <img src={recipe.image.url} alt={recipe.name} className="absolute inset-0 size-full object-cover" />
+                    )}
+                </div>
+            </div>
+
+            <div className="flex flex-wrap">
+                <Ingredients ingredients={recipe.ingredients} got={got} onToggle={onToggleIngredient} />
+                <Instructions steps={recipe.instructions} done={done} onToggle={onToggleStep} onReset={onResetSteps} reduced={reduced} />
+            </div>
+        </article>
+    );
+}

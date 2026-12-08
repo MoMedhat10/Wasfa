@@ -1,35 +1,28 @@
-import { AlertTriangle, RotateCw } from "lucide-react";
-
 interface RecipeErrorProps {
-  message?: string;
-  onRetry?: () => void;
+    message?: string;
+    onRetry?: () => void;
 }
 
 export default function RecipeError({
-  message = "Something went wrong while loading this recipe.",
-  onRetry,
+    message = "Something went wrong while loading this recipe.",
+    onRetry,
 }: RecipeErrorProps) {
-  return (
-    <div className="flex flex-col items-center justify-center h-screen py-20 text-center">
-      <div className="bg-red-100 text-red-600 rounded-full p-5 mb-4">
-        <AlertTriangle className="w-10 h-10" />
-      </div>
-
-      <h2 className="text-2xl font-semibold text-gray-800 mb-2">
-        Failed to Load Recipe
-      </h2>
-
-      <p className="text-gray-500 max-w-md mb-6">
-        {message}
-      </p>
-
-      <button
-        onClick={onRetry}
-        className="flex items-center gap-2 bg-red-600 hover:bg-red-700 cursor-pointer text-white px-5 py-2 rounded-lg transition"
-      >
-        <RotateCw className="w-4 h-4" />
-        Retry
-      </button>
-    </div>
-  );
+    return (
+        <main className="flex min-h-[70vh] items-center justify-center px-6 py-20">
+            <div role="alert" className="flex max-w-md flex-col items-center gap-4 rounded-[4px] border-[1.5px] border-ink bg-paper px-8 py-10 text-center shadow-[6px_6px_0_var(--color-ink)]">
+                <span className="text-eyebrow font-medium uppercase tracking-[.14em] text-danger">Recipe didn’t load</span>
+                <h1 className="m-0 font-display text-[clamp(30px,4vw,40px)] font-normal leading-[1.05]">This card got lost in the kitchen.</h1>
+                <p className="m-0 text-body text-ink-muted">{message}</p>
+                {onRetry && (
+                    <button
+                        type="button"
+                        onClick={onRetry}
+                        className="mt-2 flex cursor-pointer items-center gap-2 rounded-pill border-0 bg-ink px-5 py-[11px] text-sm text-canvas transition-colors hover:bg-primary"
+                    >
+                        <span aria-hidden>↻</span> Try again
+                    </button>
+                )}
+            </div>
+        </main>
+    );
 }

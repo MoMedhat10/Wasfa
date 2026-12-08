@@ -38,6 +38,8 @@
   /* Semantic — surfaces */
   --color-canvas: var(--color-cream);
   --color-surface: #ffffff;
+  --color-paper: #fffdf8; /* recipe card, note form */
+  --color-butter: #fbefd6; /* highlighted (current) method step */
   --color-surface-muted: var(--color-sand);
 
   /* Semantic — text */

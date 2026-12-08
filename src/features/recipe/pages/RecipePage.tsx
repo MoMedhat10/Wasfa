@@ -1,104 +1,123 @@
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft } from 'lucide-react';
-import { useRecipe } from "../hooks/useRecipe";
-import { useEffect } from "react";
-
-import RecipeError from "./RecipeError";
-import ImageSection from "../components/imageSection/ImageSection";
-import Ingredients from "../components/ingredients/Ingredients";
-import Instructions from "../components/instuctions/Instructions";
-import ReviewForm, { JwtPayload } from "../components/reviewForm/ReviewForm";
-import ReviewList from "../components/reviewList/ReviewList";
-import RecipePageSkeleton from "./RecipePageSkeleton";
-import CommentsNotFound from "../components/notFoundComments/CommentsNotFound";
-import useAuthStore from "@/features/auth/store/auth";
 import { jwtDecode } from "jwt-decode";
+import useAuthStore from "@/features/auth/store/auth";
 import { useFetchUser } from "@/features/profile/hooks/useFetchUser";
 import { getUserPlan } from "@/features/admin/users/utils";
+import { JwtPayload } from "@/common/types/Jwt";
+import useReducedMotion from "@/common/hooks/useReducedMotion";
+import useMagnet from "@/common/hooks/useMagnet";
+import { useRecipe } from "../hooks/useRecipe";
+import { useToggleFavorite } from "../hooks/useToggleFavorite";
+import useRecipeProgress from "../hooks/useRecipeProgress";
+import useRecipeMotion, { bump } from "../hooks/useRecipeMotion";
+import RecipeCard from "../components/recipeCard/RecipeCard";
+import NotesRail from "../components/notesRail/NotesRail";
+import RecipePageSkeleton from "./RecipePageSkeleton";
+import RecipeError from "./RecipeError";
 
+interface SaveButtonProps {
+    recipeId: string;
+    userId: string;
+    isFavorite: boolean;
+    reduced: boolean;
+}
 
 export default function RecipePage() {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
     const { recipe, isLoading, error, refetch } = useRecipe(id!);
     const { accessToken } = useAuthStore();
-
     const decoded = accessToken ? jwtDecode<JwtPayload>(accessToken) : null;
     const { user } = useFetchUser(decoded?._id!);
-    const isFavorite = user?.favoriteRecipes.some((recipe) => recipe.id === id);
-    const currentPlan = getUserPlan(user!);
+    const reduced = useReducedMotion();
+    const rootRef = useRef<HTMLElement>(null);
 
-
-    const avgRating = recipe?.comments?.length
-        ? recipe.comments.reduce((acc, comment) => acc + comment.rating, 0) / recipe.comments.length
-        : 0;
-
+    const progress = useRecipeProgress(id, recipe?.ingredients.length ?? 0, recipe?.instructions.length ?? 0);
+    useMagnet(reduced);
+    useRecipeMotion(rootRef, !!recipe, reduced);
 
     useEffect(() => {
         if (user?.subscription?.status !== "active" && recipe?.premium === true) {
             navigate("/upgrade");
         }
-        
-    }, [id, user, recipe, navigate])
+    }, [id, user, recipe, navigate]);
 
+    if (isLoading) return <RecipePageSkeleton />;
+    if (error) return <RecipeError message={error.message} onRetry={refetch} />;
+    if (!recipe) return <RecipePageSkeleton />;
 
-    if (isLoading) {
-        return <RecipePageSkeleton />
-    }
-
-    if (error) {
-        return <RecipeError message={error.message} onRetry={refetch} />
-    }
+    const canSave = !!accessToken && !decoded?.isAdmin && getUserPlan(user!) !== "FREE";
+    const isFavorite = !!user?.favoriteRecipes.some((r) => r.id === id);
 
     return (
-        <section className="bg-gray-50 pb-12">
-            {/* Back Button */}
-            <div className="container mx-auto p-4">
+        <main
+            ref={rootRef}
+            className="mx-auto flex max-w-[1240px] flex-col gap-[clamp(18px,2.4vw,28px)] px-[clamp(16px,4vw,56px)] pb-[clamp(56px,7vw,96px)] pt-[clamp(12px,2vw,24px)]"
+        >
+            <div className="flex flex-wrap items-center justify-end gap-2 text-sm print:hidden">
+                {canSave && <SaveButton recipeId={recipe.id} userId={decoded!._id} isFavorite={isFavorite} reduced={reduced} />}
                 <button
-                    onClick={() => navigate(-1)}
-                    className="flex items-center gap-2 text-lg text-gray-700 cursor-pointer hover:text-orange-500 transition"
+                    type="button"
+                    data-magnet=""
+                    onClick={() => window.print()}
+                    className="cursor-pointer whitespace-nowrap rounded-pill border-[1.5px] border-ink bg-transparent px-4 py-[9px] text-sm text-ink transition-colors hover:bg-ink hover:text-canvas"
                 >
-                    <ArrowLeft size={22} /> Back
+                    Print card
                 </button>
             </div>
 
-            {/* Image Section */}
-            <ImageSection plan={currentPlan} isAdmin={decoded?.isAdmin} userId={decoded?._id!} isFavorite={isFavorite} recipe={{ ...recipe!, rating: avgRating }} />
-
-            {/* Description */}
-            <div className="container mx-auto px-6 mt-8">
-                <p className="text-gray-700 text-lg md:text-xl leading-relaxed max-w-3xl">
-                    {recipe?.description}
-                </p>
+            <div className="flex flex-wrap items-start gap-[clamp(28px,3.6vw,48px)]">
+                <RecipeCard
+                    recipe={recipe}
+                    got={progress.got}
+                    done={progress.done}
+                    onToggleIngredient={progress.toggleGot}
+                    onToggleStep={progress.toggleDone}
+                    onResetSteps={progress.resetDone}
+                    reduced={reduced}
+                />
+                <NotesRail
+                    recipeId={recipe.id}
+                    reviews={recipe.comments}
+                    userId={decoded?._id}
+                    canWrite={!decoded?.isAdmin}
+                    reduced={reduced}
+                />
             </div>
-
-            {/* Ingredients & Instructions */}
-            <div className="container mx-auto px-6 mt-10 grid grid-cols-1 sm:grid-cols-2 gap-10">
-                {/* Ingredients */}
-                <Ingredients ingredients={recipe?.ingredients!} />
-
-                {/* Instructions */}
-                <Instructions instructions={recipe?.instructions!} />
-            </div>
-
-            {/* Ratings & Reviews */}
-            <div className="container mx-auto px-6 mt-12 mb-16 bg-white shadow-lg rounded-xl p-6">
-                <h2 className="text-3xl font-bold mb-6">Ratings & Reviews</h2>
-
-                {/* Review Form */}
-                {
-                    accessToken && !decoded?.isAdmin && (
-                        <ReviewForm recipeId={recipe?.id!} />
-                    )
-                }
-
-                {recipe?.comments.length === 0 ? (
-                    <CommentsNotFound />
-                ) : (
-                    <ReviewList reviews={recipe?.comments!} />
-                )}
-            </div>
-        </section>
+        </main>
     );
 }
- 
+
+
+
+function SaveButton({ recipeId, userId, isFavorite, reduced }: SaveButtonProps) {
+    const { toggleFavorite, isPending } = useToggleFavorite(recipeId, userId);
+    const [optimistic, setOptimistic] = useState<boolean | null>(null);
+    const heartRef = useRef<HTMLSpanElement>(null);
+    const saved = optimistic ?? isFavorite;
+
+    useEffect(() => setOptimistic(null), [isFavorite]);
+
+    const toggle = () => {
+        setOptimistic(!saved);
+        bump(heartRef.current, reduced);
+        toggleFavorite(recipeId, { onError: () => setOptimistic(null) });
+    };
+
+    return (
+        <button
+            type="button"
+            data-magnet=""
+            aria-pressed={saved}
+            disabled={isPending}
+            onClick={toggle}
+            className={`flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-pill border-[1.5px] border-ink px-4 py-[9px] text-sm transition-colors ${saved ? "bg-ink text-canvas" : "bg-transparent text-ink"}`}
+        >
+            <span ref={heartRef} aria-hidden className="inline-block text-[15px] leading-none">
+                {saved ? "♥" : "♡"}
+            </span>
+            {saved ? "Saved" : "Save"}
+        </button>
+    );
+}

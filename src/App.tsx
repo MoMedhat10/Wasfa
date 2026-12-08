@@ -29,7 +29,7 @@ import AdPopup from './features/ads/components/AdPopup';
 import NotFoundPage from './features/notFound/pages/NotFoundPage';
 import BannedPage from './features/ban/pages/BannedPage';
 import { jwtDecode } from 'jwt-decode';
-import { JwtPayload } from './features/recipe/components/reviewForm/ReviewForm';
+import { JwtPayload } from '@/common/types/Jwt';
 
 
 
@@ -43,8 +43,10 @@ function App() {
       <ToastProvider />
 
       <Routes>
-        <Route path='/' element={<MainLayout />}>
-          <Route index element={<Home />} />
+
+        <Route path='/' element={<Home />} />
+
+        <Route element={<MainLayout />}>
           <Route path='recipe/:id' element={<RecipePage />} />
           <Route path='search' element={<SearchPage />} />
           <Route path='profile' element={<ProtectedRoute userRoute><ProfilePage /></ProtectedRoute>} />
@@ -73,6 +75,7 @@ function App() {
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      
       <AdPopup />
     </HeroUIProvider>
   );

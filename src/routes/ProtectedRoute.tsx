@@ -1,5 +1,5 @@
 import useAuthStore from "@/features/auth/store/auth";
-import { JwtPayload } from "@/features/recipe/components/reviewForm/ReviewForm";
+import { JwtPayload } from "@/common/types/Jwt";
 import { jwtDecode } from "jwt-decode";
 import { Navigate } from "react-router-dom";
 

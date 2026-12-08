@@ -3,7 +3,7 @@ import useAuthStore from "@/features/auth/store/auth";
 import { RecipeDefaults } from "@/features/home/services";
 import { filterType, limit, sortByType, sortType } from "@/features/home/types";
 import { useFetchUser } from "@/features/profile/hooks/useFetchUser";
-import { JwtPayload } from "@/features/recipe/components/reviewForm/ReviewForm";
+import { JwtPayload } from "@/common/types/Jwt";
 import { jwtDecode } from "jwt-decode";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";

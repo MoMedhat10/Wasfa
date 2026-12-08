@@ -6,7 +6,7 @@ import FavoriteRecipes from "../components/FavoriteRecipes";
 import { useFetchUser } from "../hooks/useFetchUser";
 import useAuthStore from "@/features/auth/store/auth";
 import { jwtDecode } from "jwt-decode";
-import { JwtPayload } from "@/features/recipe/components/reviewForm/ReviewForm";
+import { JwtPayload } from "@/common/types/Jwt";
 import ProfilePageSkeleton from "./ProfilePageSkeleton";
 import { getUserPlan } from "@/features/admin/users/utils";
 

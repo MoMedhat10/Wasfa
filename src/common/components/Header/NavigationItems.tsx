@@ -4,7 +4,7 @@ import { BookOpen, Search, CreditCard, LogIn, UserPlus, User, Heart, LayoutDashb
 import { NavigationItemsProps } from "@/common/interfacess";
 import useAuthStore from "@/features/auth/store/auth";
 import { useLogout } from "@/common/hooks/useLogout";
-import { JwtPayload } from "@/features/recipe/components/reviewForm/ReviewForm";
+import { JwtPayload } from "@/common/types/Jwt";
 import { useFetchUser } from "@/features/profile/hooks/useFetchUser";
 import { getUserPlan } from "@/features/admin/users/utils";
 import type { LucideIcon } from "lucide-react";

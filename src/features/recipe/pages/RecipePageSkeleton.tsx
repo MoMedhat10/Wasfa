@@ -1,84 +1,53 @@
+const bar = "animate-pulse rounded bg-track";
 
-
-
-
+/** Placeholder in the shape of the recipe card and notes rail. */
 export default function RecipePageSkeleton() {
     return (
-        <section className="bg-gray-50 pb-12">
-
-            {/* Back button */}
-            <div className="container mx-auto p-4">
-                <div className="w-28 h-6 bg-gray-300 rounded-md animate-pulse"></div>
+        <main aria-busy="true" aria-label="Loading recipe" className="mx-auto flex max-w-[1240px] flex-col gap-[clamp(18px,2.4vw,28px)] px-[clamp(16px,4vw,56px)] pb-[clamp(56px,7vw,96px)] pt-[clamp(12px,2vw,24px)]">
+            <div className="flex justify-end gap-2">
+                <div className={`${bar} h-10 w-24 rounded-pill`} />
+                <div className={`${bar} h-10 w-28 rounded-pill`} />
             </div>
 
-            {/* Image Section Skeleton */}
-            <div className="bg-gray-300 h-72 md:h-96 relative overflow-hidden animate-pulse">
-                <div className="absolute bottom-0 left-0 right-0 p-6 container mx-auto space-y-4">
-                    <div className="w-2/3 md:w-1/3 h-10 bg-gray-400 rounded"></div>
-                    <div className="flex gap-6 flex-wrap">
-                        <div className="w-24 h-6 bg-gray-400 rounded"></div>
-                        <div className="w-24 h-6 bg-gray-400 rounded"></div>
-                        <div className="w-24 h-6 bg-gray-400 rounded"></div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Description */}
-            <div className="container mx-auto px-6 mt-8">
-                <div className="w-full max-w-2xl h-6 bg-gray-300 rounded animate-pulse"></div>
-            </div>
-
-            {/* Ingredients & Instructions */}
-            <div className="container mx-auto px-6 mt-10 grid grid-cols-1 md:grid-cols-2 gap-10">
-
-                {/* Ingredients */}
-                <div className="bg-white p-6 rounded-xl shadow-md">
-                    <div className="w-40 h-8 bg-gray-300 mb-5 rounded animate-pulse"></div>
-                    <div className="space-y-3">
-                        {Array.from({ length: 7 }).map((_, i) => (
-                            <div key={i} className="w-3/4 h-5 bg-gray-200 rounded animate-pulse"></div>
-                        ))}
-                    </div>
-                </div>
-
-                {/* Instructions */}
-                <div className="bg-white p-6 rounded-xl shadow-md">
-                    <div className="w-40 h-8 bg-gray-300 mb-5 rounded animate-pulse"></div>
-                    <div className="space-y-3">
-                        {Array.from({ length: 8 }).map((_, i) => (
-                            <div key={i} className="w-3/4 h-5 bg-gray-200 rounded animate-pulse"></div>
-                        ))}
-                    </div>
-                </div>
-            </div>
-
-            {/* Rating & Reviews */}
-            <div className="container mx-auto px-6 mt-12 mb-16 bg-white p-6 rounded-xl shadow-md">
-
-                <div className="w-56 h-8 bg-gray-300 rounded mb-6 animate-pulse"></div>
-
-                {/* Review form */}
-                <div className="border border-gray-200 bg-gray-50 p-5 rounded-xl">
-                    <div className="w-40 h-6 bg-gray-300 rounded mb-4 animate-pulse"></div>
-
-                    <div className="w-32 h-5 bg-gray-200 rounded mb-3 animate-pulse"></div>
-                    <div className="w-48 h-6 bg-gray-200 rounded mb-3 animate-pulse"></div>
-
-                    <div className="h-28 w-full bg-gray-200 rounded mb-3 animate-pulse"></div>
-                    <div className="w-28 h-10 bg-gray-300 rounded animate-pulse"></div>
-                </div>
-
-                {/* Reviews list */}
-                <div className="mt-10 space-y-6">
-                    {Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className="pb-4 border-b border-gray-200">
-                            <div className="w-32 h-5 bg-gray-200 rounded mb-3 animate-pulse"></div>
-                            <div className="w-40 h-5 bg-gray-200 rounded mb-3 animate-pulse"></div>
-                            <div className="w-full h-6 bg-gray-200 rounded animate-pulse"></div>
+            <div className="flex flex-wrap items-start gap-[clamp(28px,3.6vw,48px)]">
+                <div className="flex min-w-0 flex-[1_1_600px] flex-col overflow-hidden rounded-[4px] border-[1.5px] border-ink/20 bg-paper">
+                    <div className="grid grid-cols-1 border-b-[1.5px] border-ink/10 sm:grid-cols-[minmax(0,1fr)_minmax(160px,34%)]">
+                        <div className="flex flex-col gap-4 p-[clamp(20px,3vw,36px)]">
+                            <div className={`${bar} h-3 w-20`} />
+                            <div className={`${bar} h-14 w-3/4`} />
+                            <div className={`${bar} h-4 w-40`} />
+                            <div className={`${bar} h-4 w-full max-w-md`} />
+                            <div className={`${bar} h-4 w-2/3 max-w-sm`} />
                         </div>
+                        <div className="min-h-[240px] animate-pulse bg-wheat/60" />
+                    </div>
+                    <div className="flex flex-wrap">
+                        <div className="flex flex-[1_1_220px] flex-col gap-4 p-[clamp(20px,2.6vw,32px)]">
+                            <div className={`${bar} h-6 w-32`} />
+                            {Array.from({ length: 7 }).map((_, i) => (
+                                <div key={i} className={`${bar} h-4 w-4/5`} />
+                            ))}
+                        </div>
+                        <div className="flex flex-[2.2_1_340px] flex-col gap-5 border-l-[1.5px] border-dashed border-line p-[clamp(20px,2.6vw,32px)]">
+                            <div className={`${bar} h-6 w-28`} />
+                            {Array.from({ length: 5 }).map((_, i) => (
+                                <div key={i} className="flex gap-3">
+                                    <div className={`${bar} size-[34px] shrink-0 rounded-full`} />
+                                    <div className={`${bar} h-4 flex-1`} />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="flex flex-[1_1_280px] flex-col gap-[18px]">
+                    <div className={`${bar} h-8 w-44`} />
+                    <div className={`${bar} h-12 w-full`} />
+                    {Array.from({ length: 3 }).map((_, i) => (
+                        <div key={i} className={`${bar} h-28 w-full rounded-none`} />
                     ))}
                 </div>
             </div>
-        </section>
+        </main>
     );
 }

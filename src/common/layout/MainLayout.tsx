@@ -1,10 +1,8 @@
 import { Outlet } from "react-router-dom";
 import Header from "../components/Header/Header";
-import Footer from "../../common/components/footer/index"
+import Footer from "../components/footer";
 
-
-
-function MainLayout () {
+export default function MainLayout() {
     return (
         <div>
             <Header />
@@ -12,6 +10,4 @@ function MainLayout () {
             <Footer />
         </div>
     );
-};
-
-export default MainLayout;
+}

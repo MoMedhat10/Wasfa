@@ -1,81 +1,150 @@
-import PricingCard from "../components/PricingCard";
-import FAQSection from "../components/FAQSection";
-import CallToAction from "../components/CallToAction";
+import { useEffect, useRef, useState } from "react";
+import useReducedMotion from "@/common/hooks/useReducedMotion";
+import useMagnet from "@/common/hooks/useMagnet";
+import { PLANS, PlanKey } from "@/features/profile/constants";
+import { ORDER } from "../data/plans";
+import { PlanTitle, useSubscribe } from "../hooks/useSubscribe";
+import { useBillingPortal } from "../hooks/useBillingPortal";
+import usePlansMotion from "../hooks/usePlansMotion";
+import { renewalNote, shortDate } from "../utils";
+import PlansHero, { Viewer } from "../components/PlansHero";
+import PlanCard, { CardAction } from "../components/PlanCard";
+import CompareTable from "../components/CompareTable";
+import FaqNotes from "../components/FaqNotes";
+import SwitchDialog from "../components/SwitchDialog";
+import PlansToast, { ToastMessage } from "../components/PlansToast";
+
+const TOAST_MS = 4200;
 
 export default function PlansPage() {
+    const reduced = useReducedMotion();
+    useMagnet(reduced);
+    const rootRef = useRef<HTMLElement>(null);
+    const { subscribe, loading, plan, user, isLoggedIn, userLoading, hasLiveSubscription } = useSubscribe();
+    const portal = useBillingPortal("plans");
+    const [dialog, setDialog] = useState<PlanKey | null>(null);
+    const [toast, setToast] = useState<ToastMessage | null>(null);
+    const toastTimer = useRef<ReturnType<typeof setTimeout>>();
+
+    const viewer: Viewer = !isLoggedIn ? "out" : userLoading ? "loading" : plan;
+    const current = viewer === "out" || viewer === "loading" ? null : viewer;
+    const sub = user?.subscription;
+    const renewal = current && current !== "FREE" ? renewalNote(sub?.currentPeriodEnd, sub?.cancelAtPeriodEnd) : null;
+    // Cancelled in the portal: still on the plan until the period ends, then Free.
+    const ending = !!current && current !== "FREE" && !!sub?.cancelAtPeriodEnd;
+    const pastDue = sub?.status === "past_due";
+
+    usePlansMotion(rootRef, viewer !== "loading", reduced);
+
+    useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+    const say = (text: string, action?: ToastMessage["action"]) => {
+        clearTimeout(toastTimer.current);
+        setToast({ text, action });
+        toastTimer.current = setTimeout(() => setToast(null), TOAST_MS);
+    };
+
+    const openBilling = (text: string, target: PlanKey) => {
+        say(text);
+        portal.open(target);
+    };
+
+    const actionFor = (p: PlanKey): CardAction => {
+        const label = PLANS[p].label;
+        if (viewer === "out") {
+            return p === "FREE"
+                ? { label: "Start free", kind: "outline", note: "No card needed", to: "/register" }
+                : { label: `Choose ${label}`, kind: "primary", note: "Cancel anytime", onClick: () => say("Create a free account first. It takes 30 seconds.", { label: "Sign up", to: "/register" }) };
+        }
+        if (viewer === "loading") {
+            return { label: p === "FREE" ? "Start free" : `Choose ${label}`, kind: p === "FREE" ? "outline" : "primary", note: null, disabled: true };
+        }
+        const ci = ORDER.indexOf(viewer);
+        const ni = ORDER.indexOf(p);
+        const currentLabel = PLANS[viewer].label;
+        // Billing buttons go through subscribe() so `loading` marks (and disables) only the one clicked;
+        // with a live subscription it opens the portal, on the confirm screen when a switch is possible.
+        const busy = loading === label;
+        const viaBilling = (normal: string) => ({
+            label: busy ? "Opening billing…" : normal,
+            busy,
+            disabled: loading !== null,
+            onClick: () => {
+                say("Opening your billing portal…");
+                subscribe(label as PlanTitle);
+            },
+        });
+
+        if (ending) {
+            // A cancelled plan can't be switched or cancelled again; renewing happens in the portal.
+            if (ni === ci) {
+                return { ...viaBilling(`Keep ${currentLabel} ↗`), kind: "outline", note: renewal };
+            }
+            if (p === "FREE") {
+                const date = shortDate(sub?.currentPeriodEnd);
+                return { label: date ? `Starts ${date}` : "Starts soon", kind: "muted", note: `When ${currentLabel} ends`, disabled: true };
+            }
+            return { ...viaBilling(`${ni > ci ? "Upgrade" : "Switch"} to ${label}`), kind: ni > ci ? "primary" : "outline", note: "Renew first in billing" };
+        }
+
+        if (ni === ci) {
+            return p === "FREE"
+                ? { label: "Your current plan", kind: "muted", note: "Upgrade whenever you like", disabled: true }
+                : { ...viaBilling("Manage billing ↗"), kind: "outline", note: renewal };
+        }
+        if (ni > ci) {
+            const viaPortal = hasLiveSubscription;
+            return {
+                label: busy ? (viaPortal ? "Opening billing…" : "Opening checkout…") : `Upgrade to ${label}`,
+                kind: "primary",
+                note: pastDue ? "Fix billing first"
+                    : viewer === "BASIC" && p === "PRO" ? "+$10 / month · difference billed today"
+                        : "Billed monthly · cancel anytime",
+                busy,
+                disabled: loading !== null,
+                onClick: () => {
+                    say(viaPortal ? "Opening your billing portal…" : `Taking you to secure checkout for ${label}…`);
+                    subscribe(label as PlanTitle);
+                },
+            };
+        }
+        return { label: `Switch to ${label}`, kind: "outline", note: null, onClick: () => setDialog(p) };
+    };
+
     return (
-        <div className="min-h-screen bg-gray-50 font-sans">
-
-            <section className="bg-gray-50 pt-20 pb-16 px-4 text-center">
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-900 mb-6">
-                    Choose Your Perfect Plan
-                </h1>
-                <p className="text-base sm:text-lg md:text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
-                    Unlock the full potential of Wasfa! with our flexible subscription plans.
-                    Find the perfect fit for your culinary journey.
-                </p>
-            </section>
-
-            {/* Pricing Cards */}
-            <section className="container mx-auto px-4 max-w-7xl pb-20">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
-
-                    <PricingCard
-                        title="Free"
-                        price="$0"
-                        period="/forever"
-                        searches="10 searches/month"
-                        buttonText="Get Started Free"
-                        variant="free"
-                        features={[
-                            "Access to basic recipes",
-                            "basic search",
-                            "Basic recipe ratings",
-                            "Community access",
-                            "Email support"
-                        ]}
-                    />
-
-                    <PricingCard
-                        title="Basic"
-                        price="$9.99"
-                        period="/per month"
-                        searches="50 searches/month"
-                        buttonText="Upgrade to Basic"
-                        variant="basic"
-                        features={[
-                            "Everything in Free",
-                            "access to more premium recipes",
-                            "Advanced recipe filters",
-                            "Save favorite recipes up to 10",
-                            "Priority email support"
-                        ]}
-                    />
-
-                    <PricingCard
-                        title="Pro"
-                        price="$19.99"
-                        period="/per month"
-                        searches="Unlimited searches"
-                        buttonText="Upgrade to Pro"
-                        variant="pro"
-                        isPopular={true}
-                        features={[
-                            "Everything in Basic",
-                            "Unlimited ingredient searches",
-                            "Save favorite recipes up to 20",
-                            "Access to more advanced filters",
-                            "All premium recipes collection",
-                            "no ads",
-                            "Early access to new features"
-                        ]}
-                    />
+        <main
+            ref={rootRef}
+            aria-labelledby="plans-title"
+            className="mx-auto flex max-w-[1240px] flex-col gap-[clamp(64px,8vw,112px)] px-[clamp(16px,4vw,56px)] pb-[clamp(56px,7vw,96px)] pt-[clamp(28px,4vw,56px)] text-ink"
+        >
+            <section className="flex flex-col gap-[clamp(36px,4.6vw,60px)]">
+                <PlansHero viewer={viewer} renewal={renewal} pastDue={pastDue} />
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,290px),1fr))] items-end gap-[clamp(28px,3.4vw,44px)] pt-3">
+                    {ORDER.map((p) => (
+                        <PlanCard key={p} plan={p} action={actionFor(p)} current={current === p} reduced={reduced} />
+                    ))}
                 </div>
             </section>
 
-            <FAQSection />
+            <CompareTable current={current} />
 
-            <CallToAction />
-        </div>
+            <FaqNotes reduced={reduced} />
+
+            {dialog && current && (
+                <SwitchDialog
+                    from={current}
+                    to={dialog}
+                    periodEnd={shortDate(sub?.currentPeriodEnd)}
+                    reduced={reduced}
+                    onClose={() => setDialog(null)}
+                    onConfirm={() => {
+                        setDialog(null);
+                        openBilling("Opening your billing portal to confirm…", dialog);
+                    }}
+                />
+            )}
+
+            <PlansToast toast={toast} />
+        </main>
     );
 }

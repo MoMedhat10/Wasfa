@@ -10,7 +10,7 @@ export const FAQS: Faq[] = [
     },
     {
         question: "Can I change plans anytime?",
-        answer: "Yes. Upgrade or downgrade whenever you like — changes take effect immediately and we prorate any billing difference.",
+        answer: "Yes. Switch between Basic and Pro whenever you like; the difference is billed or credited straight away. If you cancel, you keep your plan until the end of the billing period.",
     },
     {
         question: "What happens if I hit my search limit?",

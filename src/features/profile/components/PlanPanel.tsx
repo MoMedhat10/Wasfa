@@ -1,8 +1,6 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import { isAxiosError } from "axios";
-import { addToast } from "@heroui/react";
-import api from "@/common/api";
+import { useBillingPortal } from "@/features/plans/hooks/useBillingPortal";
+import { renewalNote } from "@/features/plans/utils";
 import { PLANS, PlanKey } from "../constants";
 
 interface PlanPanelProps {
@@ -14,34 +12,10 @@ interface PlanPanelProps {
 
 const btn = "inline-flex cursor-pointer items-center whitespace-nowrap rounded-pill border-0 px-[22px] py-[13px] font-body text-body font-medium no-underline transition-colors outline-none focus-visible:shadow-focus disabled:cursor-wait disabled:opacity-70";
 
-/** "Renews Jan 12, 2027", or null when the date is missing or already past. */
-function renewalNote(periodEnd: string | undefined, cancelling: boolean | undefined) {
-    if (!periodEnd) return null;
-    const d = new Date(periodEnd);
-    if (Number.isNaN(d.getTime()) || d.getTime() < Date.now()) return null;
-    const date = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-    return `${cancelling ? "Ends" : "Renews"} ${date}`;
-}
-
 export default function PlanPanel({ plan, periodEnd, cancelAtPeriodEnd }: PlanPanelProps) {
     const P = PLANS[plan];
-    const [opening, setOpening] = useState(false);
+    const { open: openBilling, opening } = useBillingPortal("profile");
     const note = plan === "FREE" ? "Saving recipes starts on Basic." : renewalNote(periodEnd, cancelAtPeriodEnd);
-
-    const openBilling = async () => {
-        setOpening(true);
-        try {
-            const { data } = await api.get("/payments/create-portal-session");
-            window.location.href = data.url;
-        } catch (error: unknown) {
-            setOpening(false);
-            addToast({
-                title: "Couldn't open billing",
-                description: (isAxiosError(error) && error.response?.data?.message) || "Something went wrong, please try again later.",
-                color: "danger",
-            });
-        }
-    };
 
     return (
         <aside
@@ -66,7 +40,7 @@ export default function PlanPanel({ plan, periodEnd, cancelAtPeriodEnd }: PlanPa
                 {plan === "FREE" ? (
                     <Link to="/plans" data-magnet="" className={`${btn} ${P.cta}`}>See plans</Link>
                 ) : (
-                    <button type="button" data-magnet="" onClick={openBilling} disabled={opening} className={`${btn} ${P.cta}`}>
+                    <button type="button" data-magnet="" onClick={() => openBilling()} disabled={opening} className={`${btn} ${P.cta}`}>
                         {opening ? "Opening billing…" : "Manage billing ↗"}
                     </button>
                 )}

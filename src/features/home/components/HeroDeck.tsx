@@ -130,7 +130,7 @@ export default function HeroDeck({ type, reduced, onBrowse }: HeroDeckProps) {
                 </div>
             </div>
 
-            <div className="relative flex h-[400px] items-center justify-center sm:h-[460px] lg:h-[min(70vh,600px)] lg:min-h-[420px]" role="group" aria-label="Recipe cards">
+            <div className="relative mt-10 flex h-[400px] items-center justify-center sm:h-[460px] lg:mt-0 lg:h-[min(70vh,600px)] lg:min-h-[420px]" role="group" aria-label="Recipe cards">
                 {visibleSlots.map((slot) => {
                     const idx = deck + slot;
                     const recipe = count ? recipes[idx % count] : null;

@@ -57,7 +57,8 @@ export const PLANS: Record<PlanKey, PlanStyle> = {
 };
 
 /** How many saved recipes and notes the profile shows. */
-export const PREVIEW_COUNT = 3;
+export const RECIPES_PREVIEW_COUNT = 4;
+export const NOTES_PREVIEW_COUNT = 3
 
 /** Seconds the Undo toast stays up before a removal is sent to the server. */
 export const UNDO_MS = 5000;

@@ -26,6 +26,7 @@ export default function NotesRail({ recipeId, reviews, userId, canWrite, reduced
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const { deleteReview } = useDeleteComment(recipeId);
     const gridRef = useRef<HTMLDivElement>(null);
+    const scrollRef = useRef<HTMLDivElement>(null);
 
     const notes = useMemo(
         () => [...reviews].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
@@ -41,6 +42,7 @@ export default function NotesRail({ recipeId, reviews, userId, canWrite, reduced
     useEffect(() => {
         if (prevPage.current === current) return;
         prevPage.current = current;
+        scrollRef.current?.scrollTo({ top: 0 });
         dropInNotes([...(gridRef.current?.querySelectorAll("[data-note]") ?? [])], reduced);
     }, [current, reduced]);
 
@@ -63,6 +65,7 @@ export default function NotesRail({ recipeId, reviews, userId, canWrite, reduced
         if (form.mode === "add") {
             pinned.current = true;
             setPage(0);
+            scrollRef.current?.scrollTo({ top: 0 });
         }
         closeForm();
     };
@@ -78,9 +81,9 @@ export default function NotesRail({ recipeId, reviews, userId, canWrite, reduced
     return (
         <aside
             aria-labelledby="notes-heading"
-            className="sticky top-24 flex max-w-full flex-[1_1_280px] flex-col gap-[18px] print:hidden"
+            className="flex max-w-full flex-[1_1_280px] flex-col gap-[18px] self-start lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] print:hidden"
         >
-            <div className="flex items-baseline justify-between gap-3">
+            <div className="flex shrink-0 items-baseline justify-between gap-3">
                 <h2 id="notes-heading" className="m-0 font-display text-[28px] font-normal">Cooks’ notes</h2>
                 <span className="text-sm text-amber">
                     ★ {avg} · {notes.length}
@@ -91,48 +94,55 @@ export default function NotesRail({ recipeId, reviews, userId, canWrite, reduced
                 <button
                     type="button"
                     onClick={() => setForm({ mode: "add" })}
-                    className="cursor-pointer rounded-[4px] border-[1.5px] border-dashed border-ink bg-transparent p-3 text-body text-ink transition-colors hover:bg-paper"
+                    className="shrink-0 cursor-pointer rounded-[4px] border-[1.5px] border-dashed border-ink bg-transparent p-3 text-body text-ink transition-colors hover:bg-paper"
                 >
                     + Leave a note
                 </button>
             )}
             {canWrite && userId && form.mode !== "closed" && (
-                <NoteForm
-                    key={form.mode === "edit" ? form.review.id : "add"}
-                    recipeId={recipeId}
-                    userId={userId}
-                    editing={form.mode === "edit" ? form.review : undefined}
-                    onSaved={onSaved}
-                    onCancel={closeForm}
-                />
+                <div className="shrink-0">
+                    <NoteForm
+                        key={form.mode === "edit" ? form.review.id : "add"}
+                        recipeId={recipeId}
+                        userId={userId}
+                        editing={form.mode === "edit" ? form.review : undefined}
+                        onSaved={onSaved}
+                        onCancel={closeForm}
+                    />
+                </div>
             )}
             {!userId && (
-                <div className="rounded-control border-[1.5px] border-dashed border-line-strong p-3.5 text-sm leading-normal text-ink-muted">
+                <div className="shrink-0 rounded-control border-[1.5px] border-dashed border-line-strong p-3.5 text-sm leading-normal text-ink-muted">
                     Cooked this? <Link to="/login" className="text-primary hover:text-primary-hover">Sign in</Link> to pin a note.
                 </div>
             )}
 
-            {notes.length > 0 ? (
-                <div ref={gridRef} className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-[22px]">
-                    {pageNotes.map((review) => (
-                        <StickyNote
-                            key={review.id}
-                            review={review}
-                            index={notes.indexOf(review)}
-                            mine={!!userId && review.user === userId}
-                            deleting={deletingId === review.id}
-                            reduced={reduced}
-                            onEdit={() => setForm({ mode: "edit", review })}
-                            onDelete={() => remove(review.id)}
-                        />
-                    ))}
-                </div>
-            ) : (
-                <span className="text-sm text-ink-muted">No notes yet. Be the first to pin one.</span>
-            )}
+            <div
+                ref={scrollRef}
+                className="-m-3 p-3 overscroll-contain [scrollbar-width:thin] lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
+            >
+                {notes.length > 0 ? (
+                    <div ref={gridRef} className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-[22px]">
+                        {pageNotes.map((review) => (
+                            <StickyNote
+                                key={review.id}
+                                review={review}
+                                index={notes.indexOf(review)}
+                                mine={!!userId && review.user === userId}
+                                deleting={deletingId === review.id}
+                                reduced={reduced}
+                                onEdit={() => setForm({ mode: "edit", review })}
+                                onDelete={() => remove(review.id)}
+                            />
+                        ))}
+                    </div>
+                ) : (
+                    <span className="text-sm text-ink-muted">No notes yet. Be the first to pin one.</span>
+                )}
+            </div>
 
             {pageCount > 1 && (
-                <nav aria-label="Notes pages" className="flex items-center justify-between gap-3 border-t border-line pt-1.5">
+                <nav aria-label="Notes pages" className="flex shrink-0 items-center justify-between gap-3 border-t border-line pt-1.5">
                     <button type="button" onClick={() => setPage(current - 1)} disabled={current === 0} className={flipButton}>
                         ‹ Newer
                     </button>

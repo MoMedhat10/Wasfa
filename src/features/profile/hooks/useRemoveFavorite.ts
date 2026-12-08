@@ -5,13 +5,7 @@ import { Recipe } from "@/common/types/Recipe";
 import { toggleFavorite } from "@/features/recipe/services";
 import { UNDO_MS } from "../constants";
 
-/**
- * Removing from the recipe box with a grace period. The card disappears at
- * once, but the favourite is only toggled off on the server once the Undo
- * window has passed. Undo therefore never touches the server and the
- * recipe keeps its place in the list. A second removal, or leaving the
- * page, sends the pending one straight away.
- */
+
 export default function useRemoveFavorite(userId: string) {
     const queryClient = useQueryClient();
     const [hidden, setHidden] = useState<string[]>([]);
@@ -67,7 +61,6 @@ export default function useRemoveFavorite(userId: string) {
         if (recipe) unhide(recipe.id);
     }, []);
 
-    // Leaving the page before the toast closes still removes the recipe.
     useEffect(() => flush, [flush]);
 
     return { hidden, pending, remove, undo };

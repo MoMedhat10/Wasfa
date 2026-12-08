@@ -6,7 +6,6 @@ export default function PlansPage() {
     return (
         <div className="min-h-screen bg-gray-50 font-sans">
 
-            {/* Hero Section */}
             <section className="bg-gray-50 pt-20 pb-16 px-4 text-center">
                 <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-900 mb-6">
                     Choose Your Perfect Plan

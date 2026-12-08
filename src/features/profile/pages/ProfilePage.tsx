@@ -8,7 +8,7 @@ import useMagnet from "@/common/hooks/useMagnet";
 import { useFetchUser } from "../hooks/useFetchUser";
 import useRemoveFavorite from "../hooks/useRemoveFavorite";
 import useProfileMotion from "../hooks/useProfileMotion";
-import { PREVIEW_COUNT } from "../constants";
+import { NOTES_PREVIEW_COUNT, RECIPES_PREVIEW_COUNT } from "../constants";
 import LibraryCard from "../components/LibraryCard";
 import PlanPanel from "../components/PlanPanel";
 import RecipeBox from "../components/RecipeBox";
@@ -34,7 +34,7 @@ export default function ProfilePage() {
     const canSave = plan !== "FREE";
     // Favourites are stored oldest first; hide any removed while their Undo is open.
     const saved = user.favoriteRecipes.filter((r) => !hidden.includes(r.id));
-    const recent = saved.slice(-PREVIEW_COUNT).reverse();
+    const recent = saved.slice(-RECIPES_PREVIEW_COUNT).reverse();
     const notes = user.comments ?? [];
     const avgGiven = notes.length ? notes.reduce((a, n) => a + (Number(n.rating) || 0), 0) / notes.length : null;
 
@@ -64,7 +64,7 @@ export default function ProfilePage() {
             </div>
 
             <KraftBoard>
-                <ProfileNotes notes={notes.slice(0, PREVIEW_COUNT)} reduced={reduced} />
+                <ProfileNotes notes={notes.slice(0, NOTES_PREVIEW_COUNT)} reduced={reduced} />
             </KraftBoard>
 
             <UndoToast name={pending?.name ?? null} onUndo={undo} />

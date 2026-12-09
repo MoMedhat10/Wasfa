@@ -33,6 +33,7 @@ export default function BoxCard({ recipe, reduced, onRemove }: BoxCardProps) {
         <div
             ref={ref}
             data-box=""
+            data-card=""
             onMouseEnter={(e) => cardHover(e.currentTarget, true, tilt, reduced)}
             onMouseLeave={(e) => cardHover(e.currentTarget, false, tilt, reduced)}
             className="relative flex flex-col rounded-[4px] border-[1.5px] border-ink bg-paper text-ink shadow-[5px_5px_0_var(--color-ink)] outline-offset-4 outline-primary has-[a:focus-visible]:outline-2"
@@ -48,7 +49,10 @@ export default function BoxCard({ recipe, reduced, onRemove }: BoxCardProps) {
             </div>
 
             <div className="flex flex-col gap-1.5 px-4 pb-4 pt-3.5" style={{ backgroundImage: RULED }}>
-                <span className="text-[11px] font-medium uppercase tracking-[.14em] text-primary">{recipe.level}</span>
+                <div className="flex justify-between gap-2 text-[11px] font-medium uppercase tracking-[.14em]">
+                    <span className="text-primary">{recipe.level}</span>
+                    {recipe.premium && <span className="whitespace-nowrap tracking-[.06em] text-ink-subtle">Premium</span>}
+                </div>
                 {/* The link covers the whole card; the remove button sits above it. */}
                 <Link
                     to={`/recipe/${recipe.id}`}

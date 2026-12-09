@@ -38,6 +38,10 @@ export default function RecipePage() {
     useRecipeMotion(rootRef, !!recipe, reduced);
 
     useEffect(() => {
+        window.scrollTo({ top: 0, behavior: "instant" });
+    }, [])
+
+    useEffect(() => {
         // A signed-in user may be a subscriber whose account just hasn't loaded yet.
         if (accessToken && userPending) return;
         if (user?.subscription?.status !== "active" && recipe?.premium === true) {

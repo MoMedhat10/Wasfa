@@ -16,8 +16,8 @@ export interface PlanCardCopy {
 
 export const CARD_COPY: Record<PlanKey, PlanCardCopy> = {
     FREE: { tagline: "Trying it out", price: "$0", unit: "forever", headline: "10 searches / month", blurb: "Basic recipes, ratings and community access.", tilt: -1.4, dropTilt: -9 },
-    BASIC: { tagline: "Cooks most days", price: "$9.99", unit: "/ month", headline: "50 searches / month", blurb: "More premium recipes, advanced filters, save up to 10 favourites.", tilt: 0.6, dropTilt: 2 },
-    PRO: { tagline: "Most popular", price: "$19.99", unit: "/ month", headline: "Unlimited searches", blurb: "Every premium recipe, save up to 20 favourites, no ads.", tilt: 1.4, dropTilt: 9 },
+    BASIC: { tagline: "Cooks most days", price: "$10", unit: "/ month", headline: "50 searches / month", blurb: "More premium recipes, advanced filters, save up to 10 favourites.", tilt: 0.6, dropTilt: 2 },
+    PRO: { tagline: "Most popular", price: "$20", unit: "/ month", headline: "Unlimited searches", blurb: "Every premium recipe, save up to 20 favourites, no ads.", tilt: 1.4, dropTilt: 9 },
 };
 
 /** What the plan allows each month, for the usage card. */

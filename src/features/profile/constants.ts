@@ -32,7 +32,7 @@ export const PLANS: Record<PlanKey, PlanStyle> = {
     },
     BASIC: {
         label: "Basic",
-        price: "$9.99 / month",
+        price: "$10 / month",
         features: ["50 searches / month", "More premium recipes", "Advanced filters", "Save up to 10 favourites"],
         capacity: 10,
         stamp: "var(--color-sage)",
@@ -44,7 +44,7 @@ export const PLANS: Record<PlanKey, PlanStyle> = {
     },
     PRO: {
         label: "Pro",
-        price: "$19.99 / month",
+        price: "$20 / month",
         features: ["Unlimited searches", "All premium recipes", "Save up to 20 favourites"],
         capacity: 20,
         stamp: "var(--color-primary)",

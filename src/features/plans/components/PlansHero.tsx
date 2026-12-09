@@ -12,7 +12,10 @@ interface PlansHeroProps {
     pastDue?: boolean;
 }
 
-function subtitle(viewer: Viewer) {
+function subtitle(viewer: Viewer, pastDue?: boolean) {
+    if (pastDue && viewer !== "out" && viewer !== "loading") {
+        return `Your last payment didn’t go through, so your ${PLANS[viewer].label} features are paused. Update your card to pick up where you left off.`;
+    }
     if (viewer === "out") return "Start free with 10 searches a month. Upgrade when you’re cooking more, and switch back whenever you like.";
     if (viewer === "loading") return "Every plan, side by side. Upgrade when you’re cooking more, and switch back whenever you like.";
     if (viewer === "PRO") return "You have everything. Here’s what each plan includes, in case you ever want to switch.";
@@ -27,7 +30,7 @@ export default function PlansHero({ viewer, renewal, pastDue }: PlansHeroProps) 
             <div data-hero="" className="flex max-w-[640px] flex-col gap-3.5">
                 <span className="text-eyebrow font-medium uppercase tracking-[.14em] text-primary">Plans</span>
                 <h1 id="plans-title" className="m-0 font-display text-[clamp(52px,7vw,104px)] font-normal leading-[.95] tracking-[-.025em]">Pick your kitchen.</h1>
-                <p className="m-0 max-w-[30em] text-[clamp(16px,1.4vw,19px)] leading-normal text-ink-muted [text-wrap:pretty]">{subtitle(viewer)}</p>
+                <p className="m-0 max-w-[30em] text-[clamp(16px,1.4vw,19px)] leading-normal text-ink-muted [text-wrap:pretty]">{subtitle(viewer, pastDue)}</p>
             </div>
 
             {plan && (

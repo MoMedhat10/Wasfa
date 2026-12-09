@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { addToast } from "@heroui/react";
 import { isAxiosError } from "axios";
 import { jwtDecode } from "jwt-decode";
@@ -34,6 +34,16 @@ export function useSubscribe() {
     const [loading, setLoading] = useState<PlanTitle | null>(null);
     const portal = useBillingPortal("plans");
 
+    // Leaving for Stripe keeps the clicked button busy; if the browser's Back button then restores
+    // this page from its back/forward cache, that busy state comes back with it. Clear it.
+    useEffect(() => {
+        const onShow = (e: PageTransitionEvent) => {
+            if (e.persisted) setLoading(null);
+        };
+        window.addEventListener("pageshow", onShow);
+        return () => window.removeEventListener("pageshow", onShow);
+    }, []);
+
     // Logged-out visitors count as FREE, matching the plans page.
     const plan: PlanKey = getUserPlan(user!);
     const isCurrent = (title: PlanTitle) => title.toUpperCase() === plan;
@@ -64,8 +74,10 @@ export function useSubscribe() {
         try {
             setLoading(title);
             const response = await api.post("/payments/checkout-session", { priceId });
+            // Stay busy until the browser has left for Stripe, so a second click can't open another checkout.
             window.location.href = response.data.url;
         } catch (error: unknown) {
+            setLoading(null);
             console.log(error);
             if (isAxiosError(error)) {
                 addToast({
@@ -74,8 +86,6 @@ export function useSubscribe() {
                     color: "danger",
                 });
             }
-        } finally {
-            setLoading(null);
         }
     };
 

@@ -6,6 +6,7 @@ import { getUserPlan } from "@/features/admin/users/utils";
 import useReducedMotion from "@/common/hooks/useReducedMotion";
 import useMagnet from "@/common/hooks/useMagnet";
 import { useFetchUser } from "../hooks/useFetchUser";
+import { planFromPrice } from "@/features/plans/utils";
 import useRemoveFavorite from "../hooks/useRemoveFavorite";
 import useProfileMotion from "../hooks/useProfileMotion";
 import { NOTES_PREVIEW_COUNT, RECIPES_PREVIEW_COUNT } from "../constants";
@@ -30,7 +31,12 @@ export default function ProfilePage() {
 
     if (isPending || !user) return <ProfilePageSkeleton />;
 
+    // What the user can use right now; a declined card pauses paid features, so this reads FREE
+    // then, as it does on /favorites, in the nav and on recipe pages.
     const plan = getUserPlan(user);
+    // The plan they're paying for, shown on the card and panel so they can see what to fix.
+    const pastDue = user.subscription?.status === "past_due";
+    const heldPlan = (pastDue && planFromPrice(user.subscription?.stripePriceId)) || plan;
     const canSave = plan !== "FREE";
     // Favourites are stored oldest first; hide any removed while their Undo is open.
     const saved = user.favoriteRecipes.filter((r) => !hidden.includes(r.id));
@@ -46,15 +52,16 @@ export default function ProfilePage() {
                         name={user.username}
                         email={user.email}
                         joinedAt={user.createdAt}
-                        plan={plan}
+                        plan={heldPlan}
                         noteCount={notes.length}
                         savedCount={canSave ? saved.length : 0}
                         avgGiven={avgGiven}
                     />
                     <PlanPanel
-                        plan={plan}
+                        plan={heldPlan}
                         periodEnd={user.subscription?.currentPeriodEnd}
                         cancelAtPeriodEnd={user.subscription?.cancelAtPeriodEnd}
+                        pastDue={pastDue}
                     />
                 </div>
             </TableclothBand>

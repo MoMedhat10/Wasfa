@@ -6,7 +6,7 @@ import { ORDER } from "../data/plans";
 import { PlanTitle, useSubscribe } from "../hooks/useSubscribe";
 import { useBillingPortal } from "../hooks/useBillingPortal";
 import usePlansMotion from "../hooks/usePlansMotion";
-import { renewalNote, shortDate } from "../utils";
+import { planFromPrice, renewalNote, shortDate } from "../utils";
 import PlansHero, { Viewer } from "../components/PlansHero";
 import PlanCard, { CardAction } from "../components/PlanCard";
 import CompareTable from "../components/CompareTable";
@@ -26,13 +26,16 @@ export default function PlansPage() {
     const [toast, setToast] = useState<ToastMessage | null>(null);
     const toastTimer = useRef<ReturnType<typeof setTimeout>>();
 
-    const viewer: Viewer = !isLoggedIn ? "out" : userLoading ? "loading" : plan;
-    const current = viewer === "out" || viewer === "loading" ? null : viewer;
     const sub = user?.subscription;
+    const pastDue = sub?.status === "past_due";
+    // getUserPlan counts a past-due subscription as FREE (its features are paused), but this page
+    // shows the plan they're actually paying for, so they can see what to fix.
+    const heldPlan = pastDue ? planFromPrice(sub?.stripePriceId) : null;
+    const viewer: Viewer = !isLoggedIn ? "out" : userLoading ? "loading" : heldPlan ?? plan;
+    const current = viewer === "out" || viewer === "loading" ? null : viewer;
     const renewal = current && current !== "FREE" ? renewalNote(sub?.currentPeriodEnd, sub?.cancelAtPeriodEnd) : null;
     // Cancelled in the portal: still on the plan until the period ends, then Free.
     const ending = !!current && current !== "FREE" && !!sub?.cancelAtPeriodEnd;
-    const pastDue = sub?.status === "past_due";
 
     usePlansMotion(rootRef, viewer !== "loading", reduced);
 
@@ -68,7 +71,7 @@ export default function PlansPage() {
         const viaBilling = (normal: string) => ({
             label: busy ? "Opening billing…" : normal,
             busy,
-            disabled: loading !== null,
+            disabled: loading !== null || portal.opening,
             onClick: () => {
                 say("Opening your billing portal…");
                 subscribe(label as PlanTitle);
@@ -87,6 +90,12 @@ export default function PlansPage() {
             return { ...viaBilling(`${ni > ci ? "Upgrade" : "Switch"} to ${label}`), kind: ni > ci ? "primary" : "outline", note: "Renew first in billing" };
         }
 
+        if (pastDue && heldPlan) {
+            // The card on file was declined: fixing it comes before any change of plan.
+            if (ni === ci) return { ...viaBilling("Update payment ↗"), kind: "primary", note: "Payment failed" };
+            return { label: "Update payment first", kind: "muted", note: null, disabled: true };
+        }
+
         if (ni === ci) {
             return p === "FREE"
                 ? { label: "Your current plan", kind: "muted", note: "Upgrade whenever you like", disabled: true }
@@ -98,17 +107,17 @@ export default function PlansPage() {
                 label: busy ? (viaPortal ? "Opening billing…" : "Opening checkout…") : `Upgrade to ${label}`,
                 kind: "primary",
                 note: pastDue ? "Fix billing first"
-                    : viewer === "BASIC" && p === "PRO" ? "+$10 / month · difference billed today"
+                    : viewer === "BASIC" && p === "PRO" ? "+$10 / month · prorated"
                         : "Billed monthly · cancel anytime",
                 busy,
-                disabled: loading !== null,
+                disabled: loading !== null || portal.opening,
                 onClick: () => {
                     say(viaPortal ? "Opening your billing portal…" : `Taking you to secure checkout for ${label}…`);
                     subscribe(label as PlanTitle);
                 },
             };
         }
-        return { label: `Switch to ${label}`, kind: "outline", note: null, onClick: () => setDialog(p) };
+        return { label: `Switch to ${label}`, kind: "outline", note: null, onClick: () => setDialog(p), disabled: loading !== null || portal.opening };
     };
 
     return (

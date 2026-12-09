@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import { BookOpen, Search, CreditCard, LogIn, UserPlus, User, Heart, LayoutDashboard, LogOut, Info } from "lucide-react";
 import { NavigationItemsProps } from "@/common/interfacess";
@@ -29,7 +29,7 @@ export function useNavItems() {
         { name: "Search", path: "/search", icon: Search, show: true },
         { name: "Plans", path: "/plans", icon: CreditCard, show: !isAdmin },
         { name: "Favorites", path: "/favorites", icon: Heart, show: isLoggedIn && !isAdmin && plan !== "FREE" },
-        { name: "About", path: "#", icon: Info, show: true },
+        { name: "About", path: "/#how-it-works", icon: Info, show: true },
     ].filter((i) => i.show);
 
     const account: NavEntry[] = [
@@ -49,8 +49,9 @@ export function NavEntryLink({ entry, className, onClick, children, ...rest }: {
     onClick?: () => void;
     children: React.ReactNode;
 } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "className" | "onClick" | "children">) {
-    if (entry.path === "#") {
-        return <a href="#" className={className(false)} onClick={onClick} {...rest}>{children}</a>;
+    // A link to a section of a page: NavLink ignores the hash, so it would light up on every visit to that page.
+    if (entry.path.includes("#")) {
+        return <Link to={entry.path} className={className(false)} onClick={onClick} {...rest}>{children}</Link>;
     }
     return (
         <NavLink to={entry.path} end={entry.path === "/"} className={({ isActive }) => className(isActive)} onClick={onClick} {...rest}>

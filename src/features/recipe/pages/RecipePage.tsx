@@ -29,7 +29,7 @@ export default function RecipePage() {
     const { recipe, isLoading, error, refetch } = useRecipe(id!);
     const { accessToken } = useAuthStore();
     const decoded = accessToken ? jwtDecode<JwtPayload>(accessToken) : null;
-    const { user } = useFetchUser(decoded?._id!);
+    const { user, isPending: userPending } = useFetchUser(decoded?._id!);
     const reduced = useReducedMotion();
     const rootRef = useRef<HTMLElement>(null);
 
@@ -38,14 +38,18 @@ export default function RecipePage() {
     useRecipeMotion(rootRef, !!recipe, reduced);
 
     useEffect(() => {
+        // A signed-in user may be a subscriber whose account just hasn't loaded yet.
+        if (accessToken && userPending) return;
         if (user?.subscription?.status !== "active" && recipe?.premium === true) {
             navigate("/upgrade");
         }
-    }, [id, user, recipe, navigate]);
+    }, [id, user, recipe, navigate, accessToken, userPending]);
 
     if (isLoading) return <RecipePageSkeleton />;
     if (error) return <RecipeError message={error.message} onRetry={refetch} />;
     if (!recipe) return <RecipePageSkeleton />;
+    // Don't show a premium recipe until the user is known to be a subscriber (the effect above redirects the rest).
+    if (recipe.premium && user?.subscription?.status !== "active") return <RecipePageSkeleton />;
 
     const canSave = !!accessToken && !decoded?.isAdmin && getUserPlan(user!) !== "FREE";
     const isFavorite = !!user?.favoriteRecipes.some((r) => r.id === id);

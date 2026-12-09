@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { PlanTitle, useSubscribe } from "@/features/plans/hooks/useSubscribe";
+import { ORDER } from "@/features/plans/data/plans";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -27,12 +28,12 @@ interface SlimPlan {
 
 const SLIM: SlimPlan[] = [
     { title: "Free", price: "$0", period: "forever", searches: "10 searches / month", summary: "Basic recipes, ratings and community access.", cta: "Get started free", primary: false },
-    { title: "Basic", price: "$9.99", period: "/ month", searches: "50 searches / month", summary: "More premium recipes, advanced filters, 10 favourites.", cta: "Upgrade to Basic", primary: true },
+    { title: "Basic", price: "$10", period: "/ month", searches: "50 searches / month", summary: "More premium recipes, advanced filters, 10 favourites.", cta: "Upgrade to Basic", primary: true },
 ];
 
 export default function PlansSection({ reduced }: { reduced: boolean }) {
     const navigate = useNavigate();
-    const { subscribe, loading, isCurrent, isLoggedIn } = useSubscribe();
+    const { subscribe, loading, isCurrent, isLoggedIn, plan: userPlan, userLoading, user } = useSubscribe();
     const scopeRef = useRef<HTMLElement>(null);
 
     useLayoutEffect(() => {
@@ -56,11 +57,23 @@ export default function PlansSection({ reduced }: { reduced: boolean }) {
         return () => mm.revert();
     }, [reduced]);
 
-    const proCurrent = isLoggedIn && isCurrent("Pro");
+    // Until the signed-in user has loaded, their plan reads as FREE; hold the buttons so a paying
+    // user can't start a checkout the server would refuse.
+    // A declined card: getUserPlan reads FREE here, so plan changes would look open. Send these users to
+    // the Plans page, which only offers "Update payment".
+    const pastDue = user?.subscription?.status === "past_due";
+    const proCurrent = isLoggedIn && !userLoading && !pastDue && isCurrent("Pro");
+    const fixBilling = { label: "Fix billing on Plans page", disabled: false, onClick: () => navigate("/plans") };
 
     const slimAction = (plan: SlimPlan) => {
-        const current = isLoggedIn && isCurrent(plan.title);
+        if (userLoading) return { label: plan.cta, disabled: true, onClick: undefined };
+        if (pastDue && plan.title !== "Free") return fixBilling;
+        const current = isLoggedIn && !pastDue && isCurrent(plan.title);
         if (current) return { label: "Current plan", disabled: true, onClick: undefined };
+        // A downgrade goes through the Plans page, which explains what the user gives up first.
+        if (plan.title !== "Free" && isLoggedIn && ORDER.indexOf(userPlan) > ORDER.indexOf(plan.title.toUpperCase() as typeof userPlan)) {
+            return { label: "Switch on Plans page", disabled: false, onClick: () => navigate("/plans") };
+        }
         if (plan.title === "Free") {
             return isLoggedIn
                 ? { label: "Manage plan", disabled: false, onClick: () => navigate("/profile") }
@@ -100,7 +113,7 @@ export default function PlansSection({ reduced }: { reduced: boolean }) {
                     </div>
                     <div className="relative flex flex-col gap-2">
                         <div className="flex flex-wrap items-baseline gap-2.5">
-                            <span className="font-display text-[clamp(64px,7vw,104px)] leading-[.9] tracking-[-.02em]">$19.99</span>
+                            <span className="font-display text-[clamp(64px,7vw,104px)] leading-[.9] tracking-[-.02em]">$20</span>
                             <span className="text-[15px] text-taupe">per month</span>
                         </div>
                         <span className="text-base text-mustard">Unlimited searches</span>
@@ -117,11 +130,11 @@ export default function PlansSection({ reduced }: { reduced: boolean }) {
                     <button
                         type="button"
                         data-magnet
-                        disabled={proCurrent || loading !== null}
-                        onClick={() => subscribe("Pro")}
+                        disabled={proCurrent || userLoading || loading !== null}
+                        onClick={pastDue ? fixBilling.onClick : () => subscribe("Pro")}
                         className="relative cursor-pointer self-start whitespace-nowrap rounded-pill bg-mustard px-7 py-[15px] text-base font-medium text-ink transition-colors hover:bg-wheat disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        {proCurrent ? "Current plan" : loading === "Pro" ? "Redirecting…" : "Upgrade to Pro"}
+                        {pastDue ? fixBilling.label : proCurrent ? "Current plan" : loading === "Pro" ? "Redirecting…" : "Upgrade to Pro"}
                     </button>
                 </div>
 

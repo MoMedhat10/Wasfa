@@ -27,7 +27,7 @@ export default function StepsBand({ reduced, cta }: { reduced: boolean; cta: Cta
     }, [reduced]);
 
     return (
-        <section ref={ref} aria-labelledby="steps-title" className="flex flex-col gap-10 bg-ink px-[clamp(24px,5vw,72px)] py-[clamp(40px,6vw,80px)] text-canvas">
+        <section ref={ref} id="how-it-works" aria-labelledby="steps-title" className="flex flex-col gap-10 bg-ink px-[clamp(24px,5vw,72px)] py-[clamp(40px,6vw,80px)] text-canvas">
             <h2 id="steps-title" className="m-0 max-w-[14em] font-display text-[clamp(32px,3.6vw,52px)] font-normal leading-none">
                 From fridge to table in three steps.
             </h2>

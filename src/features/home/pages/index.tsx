@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import useAuthStore from "@/features/auth/store/auth";
 import { useFetchUser } from "@/features/profile/hooks/useFetchUser";
@@ -15,7 +17,10 @@ import ViewBubble from "../components/ViewBubble";
 import Footer from "@/common/components/footer";
 import Header from "@/common/components/Header/Header";
 
+const STOP_EVENTS = ["wheel", "touchstart", "keydown"] as const;
+
 export default function Home() {
+    const location = useLocation();
     const { accessToken } = useAuthStore();
     const decoded = accessToken ? jwtDecode<JwtPayload>(accessToken) : null;
     const { user } = useFetchUser(decoded?._id!);
@@ -26,6 +31,34 @@ export default function Home() {
     const reduced = useReducedMotion();
     const scrollToId = useHomeMotion(reduced);
     const browse = () => scrollToId("gallery");
+
+    
+    useEffect(() => {
+        let id: string;
+        try {
+            id = decodeURIComponent(location.hash.slice(1));
+        } catch {
+            return; // a malformed link (e.g. "/#%"): ignore it rather than crash the page
+        }
+        if (!id) return;
+
+        const go = () => scrollToId(id);
+        const frame = requestAnimationFrame(go);
+        const observer = new ResizeObserver(go);
+        observer.observe(document.body);
+        const stop = () => {
+            observer.disconnect();
+            clearTimeout(timer);
+            STOP_EVENTS.forEach((e) => window.removeEventListener(e, stop));
+        };
+        const timer = setTimeout(stop, 2000);
+        STOP_EVENTS.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+
+        return () => {
+            cancelAnimationFrame(frame);
+            stop();
+        };
+    }, [location.hash, location.key, scrollToId]);
 
     const cta: CtaTarget = accessToken
         ? { label: "Start cooking", to: "/search" }

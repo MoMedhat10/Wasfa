@@ -8,14 +8,17 @@ interface PlanPanelProps {
     /** ISO date the current billing period ends. */
     periodEnd?: string;
     cancelAtPeriodEnd?: boolean;
+    /** The last payment was declined; the plan is on hold until the card is updated. */
+    pastDue?: boolean;
 }
 
 const btn = "inline-flex cursor-pointer items-center whitespace-nowrap rounded-pill border-0 px-[22px] py-[13px] font-body text-body font-medium no-underline transition-colors outline-none focus-visible:shadow-focus disabled:cursor-wait disabled:opacity-70";
 
-export default function PlanPanel({ plan, periodEnd, cancelAtPeriodEnd }: PlanPanelProps) {
+export default function PlanPanel({ plan, periodEnd, cancelAtPeriodEnd, pastDue }: PlanPanelProps) {
     const P = PLANS[plan];
     const { open: openBilling, opening } = useBillingPortal("profile");
-    const note = plan === "FREE" ? "Saving recipes starts on Basic." : renewalNote(periodEnd, cancelAtPeriodEnd);
+    const note = pastDue ? "Payment failed. Update your card."
+        : plan === "FREE" ? "Saving recipes starts on Basic." : renewalNote(periodEnd, cancelAtPeriodEnd);
 
     return (
         <aside
@@ -41,7 +44,7 @@ export default function PlanPanel({ plan, periodEnd, cancelAtPeriodEnd }: PlanPa
                     <Link to="/plans" data-magnet="" className={`${btn} ${P.cta}`}>See plans</Link>
                 ) : (
                     <button type="button" data-magnet="" onClick={() => openBilling()} disabled={opening} className={`${btn} ${P.cta}`}>
-                        {opening ? "Opening billing…" : "Manage billing ↗"}
+                        {opening ? "Opening billing…" : pastDue ? "Update payment ↗" : "Manage billing ↗"}
                     </button>
                 )}
                 {plan === "BASIC" && (

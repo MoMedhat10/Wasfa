@@ -23,8 +23,14 @@ type FormState = { mode: "closed" } | { mode: "add" } | { mode: "edit"; review: 
 export default function NotesRail({ recipeId, reviews, userId, canWrite, reduced }: NotesRailProps) {
     const [form, setForm] = useState<FormState>({ mode: "closed" });
     const [page, setPage] = useState(0);
-    const [deletingId, setDeletingId] = useState<string | null>(null);
-    const { deleteReview } = useDeleteComment(recipeId);
+    const [deletingIds, setDeletingIds] = useState<ReadonlySet<string>>(new Set());
+    const { deleteReview } = useDeleteComment(recipeId, (id) =>
+        setDeletingIds((ids) => {
+            const next = new Set(ids);
+            next.delete(id);
+            return next;
+        }),
+    );
     const gridRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -71,8 +77,8 @@ export default function NotesRail({ recipeId, reviews, userId, canWrite, reduced
     };
 
     const remove = (id: string) => {
-        setDeletingId(id);
-        deleteReview(id, { onSettled: () => setDeletingId(null) });
+        setDeletingIds((ids) => new Set(ids).add(id));
+        deleteReview(id);
         if (form.mode === "edit" && form.review.id === id) closeForm();
     };
 
@@ -129,7 +135,7 @@ export default function NotesRail({ recipeId, reviews, userId, canWrite, reduced
                                 review={review}
                                 index={notes.indexOf(review)}
                                 mine={!!userId && review.user === userId}
-                                deleting={deletingId === review.id}
+                                deleting={deletingIds.has(review.id)}
                                 reduced={reduced}
                                 onEdit={() => setForm({ mode: "edit", review })}
                                 onDelete={() => remove(review.id)}

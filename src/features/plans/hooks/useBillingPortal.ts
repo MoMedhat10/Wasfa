@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
 import { addToast } from "@heroui/react";
 import api from "@/common/api";
@@ -10,6 +10,15 @@ export type PortalReturn = "plans" | "profile";
 /** Opens the Stripe billing portal, where paid users manage, switch or cancel their plan. */
 export function useBillingPortal(returnTo?: PortalReturn) {
     const [opening, setOpening] = useState(false);
+
+    // Back from Stripe can restore this page from the back/forward cache with `opening` still set.
+    useEffect(() => {
+        const onShow = (e: PageTransitionEvent) => {
+            if (e.persisted) setOpening(false);
+        };
+        window.addEventListener("pageshow", onShow);
+        return () => window.removeEventListener("pageshow", onShow);
+    }, []);
 
     /**
      * With `plan`, Stripe opens straight on the confirm screen for switching to it

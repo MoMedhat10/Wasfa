@@ -40,12 +40,14 @@ export default function RecipePageSkeleton() {
                     </div>
                 </div>
 
-                <div className="flex flex-[1_1_280px] flex-col gap-[18px]">
+                <div className="flex flex-[1_1_280px] flex-col gap-4 max-lg:basis-full">
                     <div className={`${bar} h-8 w-44`} />
-                    <div className={`${bar} h-12 w-full`} />
-                    {Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className={`${bar} h-28 w-full rounded-none`} />
-                    ))}
+                    <div className={`${bar} h-12 w-full rounded-control`} />
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-1">
+                        {["-rotate-1", "rotate-1", "-rotate-1"].map((tilt, i) => (
+                            <div key={i} className={`${bar} h-28 w-full rounded-none ${tilt}`} />
+                        ))}
+                    </div>
                 </div>
             </div>
         </main>

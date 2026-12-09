@@ -102,6 +102,22 @@
     from { opacity: 0; transform: scale(0.6); }
     to { opacity: 1; transform: none; }
   }
+
+  /* Sticky notes (recipe notes rail) */
+  --color-note-lemon: #f6e3a8;
+  --color-note-cream: #fffdf8;
+  --color-note-blush: #efd9cc;
+  --color-note-sage: #e3e6d6;
+  --shadow-note: 0 1px 2px rgba(50, 42, 37, 0.12), 0 10px 22px rgba(50, 42, 37, 0.1);
+  --shadow-note-lifted: 0 2px 4px rgba(50, 42, 37, 0.1), 0 18px 32px rgba(50, 42, 37, 0.16);
+
+  /* A freshly posted note settles onto the board. `backwards`, not `both`:
+     once finished it must stop holding `translate`, or the hover lift can't apply. */
+  --animate-note-in: note-in 0.45s var(--ease-out-soft) backwards;
+
+  @keyframes note-in {
+    from { opacity: 0; translate: 0 -14px; }
+  }
 }
 
 :root {

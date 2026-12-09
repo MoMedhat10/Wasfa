@@ -86,7 +86,6 @@ export default function RecipePage() {
                     reviews={recipe.comments}
                     userId={decoded?._id}
                     canWrite={!decoded?.isAdmin}
-                    reduced={reduced}
                 />
             </div>
         </main>

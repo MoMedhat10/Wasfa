@@ -10,13 +10,14 @@ export const useUpdateComment = (recipeId: string) => {
     const { mutate:EditComment , isPending } = useMutation({
         mutationFn: updateComment,
         onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: ["recipe", recipeId]
-            })
             addToast({
                 title: "Success",
                 description: "Comment updated successfully",
                 color: "success"
+            })
+            // Returned so the mutation stays pending until the updated note has arrived.
+            return queryClient.invalidateQueries({
+                queryKey: ["recipe", recipeId]
             })
         },
         onError: () => {

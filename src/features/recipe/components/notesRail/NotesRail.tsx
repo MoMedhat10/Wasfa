@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Review } from "@/common/types/Recipe";
 import NoteForm from "../noteForm/NoteForm";
-import StickyNote from "../stickyNote/StickyNote";
+import NoteCard from "../noteCard/NoteCard";
 import { useDeleteComment } from "../../hooks/useDeleteComment";
-import { dropInNotes } from "../../hooks/useRecipeMotion";
 
 const PER_PAGE = 4;
 
@@ -15,14 +14,15 @@ interface NotesRailProps {
     userId?: string;
     /** Admins read notes but don't write them. */
     canWrite: boolean;
-    reduced: boolean;
 }
 
 type FormState = { mode: "closed" } | { mode: "add" } | { mode: "edit"; review: Review };
 
-export default function NotesRail({ recipeId, reviews, userId, canWrite, reduced }: NotesRailProps) {
+export default function NotesRail({ recipeId, reviews, userId, canWrite }: NotesRailProps) {
     const [form, setForm] = useState<FormState>({ mode: "closed" });
     const [page, setPage] = useState(0);
+    // Notes already here on first render don't animate; anything that arrives later (e.g. one you just posted) fades in once.
+    const [initialIds] = useState(() => new Set(reviews.map((r) => r.id)));
     const [deletingIds, setDeletingIds] = useState<ReadonlySet<string>>(new Set());
     const { deleteReview } = useDeleteComment(recipeId, (id) =>
         setDeletingIds((ids) => {
@@ -31,7 +31,6 @@ export default function NotesRail({ recipeId, reviews, userId, canWrite, reduced
             return next;
         }),
     );
-    const gridRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
 
     const notes = useMemo(
@@ -43,36 +42,15 @@ export default function NotesRail({ recipeId, reviews, userId, canWrite, reduced
     const current = Math.min(page, pageCount - 1); // a delete may have emptied the last page
     const pageNotes = notes.slice(current * PER_PAGE, current * PER_PAGE + PER_PAGE);
 
-    // Animate a fresh page of notes in.
-    const prevPage = useRef(current);
-    useEffect(() => {
-        if (prevPage.current === current) return;
-        prevPage.current = current;
+    const goToPage = (next: number) => {
+        setPage(next);
         scrollRef.current?.scrollTo({ top: 0 });
-        dropInNotes([...(gridRef.current?.querySelectorAll("[data-note]") ?? [])], reduced);
-    }, [current, reduced]);
-
-    // A note we just pinned has arrived from the server: drop it onto the board.
-    const pinned = useRef(false);
-    const knownIds = useRef(new Set(reviews.map((r) => r.id)));
-    useEffect(() => {
-        const fresh = reviews.filter((r) => !knownIds.current.has(r.id)).map((r) => r.id);
-        knownIds.current = new Set(reviews.map((r) => r.id));
-        if (!pinned.current || !fresh.length) return;
-        pinned.current = false;
-        const els = fresh
-            .map((id) => gridRef.current?.querySelector(`[data-note-id="${CSS.escape(id)}"]`))
-            .filter((el): el is Element => !!el);
-        dropInNotes(els, reduced, true);
-    }, [reviews, reduced]);
+    };
 
     const closeForm = () => setForm({ mode: "closed" });
     const onSaved = () => {
-        if (form.mode === "add") {
-            pinned.current = true;
-            setPage(0);
-            scrollRef.current?.scrollTo({ top: 0 });
-        }
+        // Newest first: a fresh note lands at the top of page one.
+        if (form.mode === "add") goToPage(0);
         closeForm();
     };
 
@@ -87,12 +65,12 @@ export default function NotesRail({ recipeId, reviews, userId, canWrite, reduced
     return (
         <aside
             aria-labelledby="notes-heading"
-            className="flex max-w-full flex-[1_1_280px] flex-col gap-[18px] self-start lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] print:hidden"
+            className="flex max-w-full flex-[1_1_280px] flex-col gap-4 self-start max-lg:basis-full lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] print:hidden"
         >
             <div className="flex shrink-0 items-baseline justify-between gap-3">
                 <h2 id="notes-heading" className="m-0 font-display text-[28px] font-normal">Cooks’ notes</h2>
-                <span className="text-sm text-amber">
-                    ★ {avg} · {notes.length}
+                <span className="text-sm text-ink-muted">
+                    <span className="text-amber">★ {avg}</span> · {notes.length} {notes.length === 1 ? "note" : "notes"}
                 </span>
             </div>
 
@@ -100,7 +78,7 @@ export default function NotesRail({ recipeId, reviews, userId, canWrite, reduced
                 <button
                     type="button"
                     onClick={() => setForm({ mode: "add" })}
-                    className="shrink-0 cursor-pointer rounded-[4px] border-[1.5px] border-dashed border-ink bg-transparent p-3 text-body text-ink transition-colors hover:bg-paper"
+                    className="shrink-0 cursor-pointer rounded-control border-[1.5px] border-dashed border-line-strong bg-transparent p-3 text-body text-ink hover:border-ink hover:bg-paper"
                 >
                     + Leave a note
                 </button>
@@ -119,44 +97,44 @@ export default function NotesRail({ recipeId, reviews, userId, canWrite, reduced
             )}
             {!userId && (
                 <div className="shrink-0 rounded-control border-[1.5px] border-dashed border-line-strong p-3.5 text-sm leading-normal text-ink-muted">
-                    Cooked this? <Link to="/login" className="text-primary hover:text-primary-hover">Sign in</Link> to pin a note.
+                    Cooked this? <Link to="/login" className="text-primary hover:text-primary-hover">Sign in</Link> to leave a note.
                 </div>
             )}
 
-            <div
-                ref={scrollRef}
-                className="-m-3 p-3 overscroll-contain [scrollbar-width:thin] lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
-            >
+            {/* Padding inside the scroll box (offset by the negative margin) keeps tilted corners, tape and shadows from being clipped. */}
+            <div ref={scrollRef} className="-m-3 p-3 overscroll-contain [scrollbar-width:thin] lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overflow-x-hidden">
                 {notes.length > 0 ? (
-                    <div ref={gridRef} className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-[22px]">
+                    <ul className="m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 lg:grid-cols-1">
                         {pageNotes.map((review) => (
-                            <StickyNote
-                                key={review.id}
-                                review={review}
-                                index={notes.indexOf(review)}
-                                mine={!!userId && review.user === userId}
-                                deleting={deletingIds.has(review.id)}
-                                reduced={reduced}
-                                onEdit={() => setForm({ mode: "edit", review })}
-                                onDelete={() => remove(review.id)}
-                            />
+                            <li key={review.id}>
+                                <NoteCard
+                                    review={review}
+                                    mine={!!userId && review.user === userId}
+                                    deleting={deletingIds.has(review.id)}
+                                    fresh={!initialIds.has(review.id)}
+                                    onEdit={() => setForm({ mode: "edit", review })}
+                                    onDelete={() => remove(review.id)}
+                                />
+                            </li>
                         ))}
-                    </div>
+                    </ul>
                 ) : (
-                    <span className="text-sm text-ink-muted">No notes yet. Be the first to pin one.</span>
+                    <p className="m-0 rounded-control border border-dashed border-line p-4 text-sm text-ink-muted">
+                        No notes yet. Be the first to share one.
+                    </p>
                 )}
             </div>
 
             {pageCount > 1 && (
                 <nav aria-label="Notes pages" className="flex shrink-0 items-center justify-between gap-3 border-t border-line pt-1.5">
-                    <button type="button" onClick={() => setPage(current - 1)} disabled={current === 0} className={flipButton}>
+                    <button type="button" onClick={() => goToPage(current - 1)} disabled={current === 0} className={flipButton}>
                         ‹ Newer
                     </button>
                     <span className="font-display text-xl">
                         {current + 1}
                         <span className="text-placeholder"> / {pageCount}</span>
                     </span>
-                    <button type="button" onClick={() => setPage(current + 1)} disabled={current === pageCount - 1} className={flipButton}>
+                    <button type="button" onClick={() => goToPage(current + 1)} disabled={current === pageCount - 1} className={flipButton}>
                         Older ›
                     </button>
                 </nav>

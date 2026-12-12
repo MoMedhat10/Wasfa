@@ -8,15 +8,18 @@ import { JwtPayload } from '@/common/types/Jwt';
 import { useFetchUser } from '@/features/profile/hooks/useFetchUser';
 import { getUserPlan } from '@/features/admin/users/utils';
 
-const NO_AD_ROUTES = [
-    '/login',
-    '/register',
-    '/auth/forgot-password',
-    '/users/:userId/verify/:token',
-    '/users/:userId/reset-password/:token',
-    '/banned',
-    '/admin/*',
-    "/"
+// Pages that may show an ad: the MainLayout routes in App.tsx.
+// Anything not listed (home, auth, admin, and every 404) gets none.
+// AdPopup sits outside <Routes>, so it can't tell a 404 apart by pattern: an allowlist is the only way to skip it.
+const AD_ROUTES = [
+    '/recipe/:id',
+    '/search',
+    '/profile',
+    '/plans',
+    '/favorites',
+    '/success',
+    '/cancel',
+    '/upgrade',
 ];
 
 export default function AdPopup() {
@@ -51,7 +54,7 @@ export default function AdPopup() {
             return;
         }
 
-        if (NO_AD_ROUTES.some((pattern) => matchPath(pattern, location.pathname))) {
+        if (!AD_ROUTES.some((pattern) => matchPath(pattern, location.pathname))) {
             return;
         }
 

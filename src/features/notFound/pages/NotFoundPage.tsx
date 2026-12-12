@@ -1,128 +1,118 @@
-import { Button } from '@heroui/react';
-import { motion } from 'framer-motion';
-import { Home, Search, ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useId, useRef } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import useReducedMotion from "@/common/hooks/useReducedMotion";
+import { useNavItems } from "@/common/components/Header/NavigationItems";
+import useNotFoundMotion from "../hooks/useNotFoundMotion";
 
-const NotFoundPage = () => {
-    const navigate = useNavigate();
-
-    useEffect(() => {
-        document.title = "404 - Page Not Found | Wasfa";
-    }, []);
-
-    return (
-        <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background overflow-hidden relative selection:bg-primary/30">
-            <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                className="text-center z-10"
-            >
-                <div className="relative inline-block">
-                    <motion.h1
-                        initial={{ y: 20, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        transition={{ delay: 0.2, duration: 0.5 }}
-                        className="text-[12rem] font-black leading-none bg-gradient-to-b from-primary to-primary-400 bg-clip-text text-transparent select-none"
-                    >
-                        404
-                    </motion.h1>
-                    <motion.div
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        transition={{ type: "spring", delay: 0.5, stiffness: 200 }}
-                        className="absolute -top-4 -right-4 bg-warning text-warning-foreground px-4 py-1 rounded-full text-lg font-bold rotate-12 shadow-lg"
-                    >
-                        Oops!
-                    </motion.div>
-                </div>
-
-                <motion.h2
-                    initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.3, duration: 0.5 }}
-                    className="text-4xl font-bold mt-4 mb-4"
-                >
-                    Lost in the Kitchen?
-                </motion.h2>
-
-                <motion.p
-                    initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.4, duration: 0.5 }}
-                    className="text-default-500 mb-10 max-w-lg mx-auto text-xl"
-                >
-                    We couldn't find the recipe (or page) you're looking for. Don't let your appetite fade—let's get you back on track!
-                </motion.p>
-
-                <motion.div
-                    initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.5, duration: 0.5 }}
-                    className="flex flex-col sm:flex-row gap-4 justify-center items-center"
-                >
-                    <Button
-                        color="primary"
-                        variant="shadow"
-                        size="lg"
-                        className="font-bold h-14 px-8 text-lg"
-                        startContent={<Home size={24} />}
-                        onPress={() => navigate('/')}
-                    >
-                        Back to Home
-                    </Button>
-
-                    <Button
-                        variant="flat"
-                        size="lg"
-                        className="font-bold h-14 px-8 text-lg"
-                        startContent={<Search size={24} />}
-                        onPress={() => navigate('/search')}
-                    >
-                        Explore Recipes
-                    </Button>
-
-                    <Button
-                        variant="light"
-                        size="lg"
-                        className="font-bold h-14 px-8 text-lg"
-                        startContent={<ArrowLeft size={24} />}
-                        onPress={() => navigate(-1)}
-                    >
-                        Go Back
-                    </Button>
-                </motion.div>
-            </motion.div>
-
-            {/* Decorative background elements */}
-            <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                <motion.div
-                    animate={{
-                        y: [0, -20, 0],
-                        rotate: [0, 5, 0],
-                    }}
-                    transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-                    className="absolute top-[10%] left-[10%] opacity-20"
-                >
-                    <Search size={120} className="text-primary" />
-                </motion.div>
-
-                <motion.div
-                    animate={{
-                        y: [0, 20, 0],
-                        rotate: [0, -10, 0],
-                    }}
-                    transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-                    className="absolute bottom-[10%] right-[15%] opacity-20"
-                >
-                    <Home size={150} className="text-secondary" />
-                </motion.div>
-
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[120px] -z-10" />
-            </div>
-        </div>
-    );
+/** Friendlier labels for the header's nav entries, as places to go instead. */
+const ROW_LABEL: Record<string, string> = {
+    Search: "Search by ingredient",
+    Favorites: "Your favorites",
 };
 
-export default NotFoundPage;
+/** The address as typed, readable: `%20` back to a space, but never throws on a bad escape. */
+function readable(path: string) {
+    try {
+        return decodeURI(path);
+    } catch {
+        return path;
+    }
+}
+
+/** The catch-all 404: the search page's notepad, with the missing address crossed off and the real pages listed under it. */
+export default function NotFoundPage() {
+    const id = useId();
+    const reduced = useReducedMotion();
+    const rootRef = useRef<HTMLElement>(null);
+    const navigate = useNavigate();
+    const { pathname, search } = useLocation();
+    // Same entries and rules as the header: Plans hides for admins, Favorites needs a paid plan.
+    const { main } = useNavItems();
+    const rows = main.filter((entry) => !entry.path.includes("#"));
+
+    useNotFoundMotion(rootRef, reduced);
+
+    useEffect(() => {
+        const previous = document.title;
+        document.title = "404 · Page not found | Wasfa";
+        return () => { document.title = previous; };
+    }, []);
+
+    const missing = readable(pathname + search);
+    // react-router keeps the history index in history.state; a fresh tab or outside link has nothing behind it.
+    const canGoBack = (window.history.state?.idx ?? 0) > 0;
+
+    return (
+        <main
+            ref={rootRef}
+            aria-labelledby={`${id}-title`}
+            className="flex min-h-[72vh] items-center justify-center px-[clamp(16px,4vw,56px)] py-[clamp(40px,6vw,88px)] text-ink"
+        >
+            <div
+                data-notepad=""
+                className="relative flex w-full max-w-[480px] flex-col rounded-[4px] border-[1.5px] border-ink bg-paper shadow-[6px_6px_0_var(--color-ink)]"
+                style={{ transform: "rotate(-0.8deg)" }}
+            >
+                {/* The red margin line of a notepad. */}
+                <span aria-hidden="true" className="absolute bottom-0 left-[54px] top-0 w-[1.5px] bg-[#e8b4a4]" />
+
+                <div className="flex items-baseline justify-between gap-3 border-b-[1.5px] border-ink pb-3 pl-[66px] pr-5 pt-[22px]">
+                    <h1 id={`${id}-title`} className="m-0 font-display text-[clamp(28px,3.4vw,34px)] font-normal leading-none">
+                        Page not found.
+                    </h1>
+                    <span className="whitespace-nowrap text-eyebrow font-medium uppercase tracking-[.14em] text-ink-muted">404</span>
+                </div>
+
+                <ol className="m-0 flex list-none flex-col p-0">
+                    <li data-row="" className="flex min-h-12 items-center gap-3.5 border-b border-[#e4d9ca] py-2 pl-[18px] pr-4">
+                        <span className="sr-only">Not found: {missing}</span>
+                        <span aria-hidden="true" className="w-7 flex-none self-start pt-px text-right font-display text-lg text-[#c9b9a6]">1.</span>
+                        <span aria-hidden="true" className="min-w-0 flex-1">
+                            {/* The pen line is a background, not a span: with the default box-decoration-break (slice)
+                                it runs across every wrapped line, and grows line after line when animated. */}
+                            <span
+                                data-strike=""
+                                className="bg-[linear-gradient(var(--color-primary),var(--color-primary))] bg-[length:100%_2px] bg-[position:0_58%] bg-no-repeat [overflow-wrap:anywhere] text-lg text-ink-muted"
+                            >
+                                {missing}
+                            </span>
+                        </span>
+                        <span aria-hidden="true" className="flex-none self-start whitespace-nowrap pt-1 text-[11px] font-medium uppercase tracking-[.14em] text-danger">
+                            not found
+                        </span>
+                    </li>
+                </ol>
+
+                <nav aria-label="Pages to try">
+                    <ol start={2} className="m-0 flex list-none flex-col p-0">
+                        {rows.map((entry, i) => (
+                            <li key={entry.path} data-row="" className="border-b border-[#e4d9ca]">
+                                <Link
+                                    to={entry.path}
+                                    className="group flex h-12 items-center gap-3.5 pl-[18px] pr-4 text-ink no-underline outline-none transition-colors hover:text-primary focus-visible:bg-[#f8eedc]"
+                                >
+                                    <span aria-hidden="true" className="w-7 flex-none text-right font-display text-lg text-primary">{i + 2}.</span>
+                                    <span className="min-w-0 flex-1 truncate text-lg">{ROW_LABEL[entry.name] ?? entry.name}</span>
+                                    <span aria-hidden="true" className="flex-none text-lg transition-transform duration-200 group-hover:translate-x-1">→</span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ol>
+                </nav>
+
+                <div className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2 pb-4 pl-[66px] pr-[18px] pt-3">
+                    <span className="text-[13px] text-ink-muted">That page isn’t on Wasfa.</span>
+                    {canGoBack && (
+                        <button
+                            type="button"
+                            onClick={() => navigate(-1)}
+                            className="cursor-pointer whitespace-nowrap rounded-control border-none bg-transparent px-0 py-1.5 font-body text-[13px] text-primary underline outline-none focus-visible:shadow-focus"
+                        >
+                            ← Go back
+                        </button>
+                    )}
+                </div>
+            </div>
+        </main>
+    );
+}

@@ -55,7 +55,8 @@ function App() {
           <Route path='success' element={<SuccessPage />} />
           <Route path='cancel' element={<CancelPage />} />
           <Route path='upgrade' element={<UpgradeToPremiumPage />} />
-        </Route>  
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
 
         <Route path='/admin' element={<AdminLayout />}>
           <Route index element={<ProtectedRoute adminRoute><OverviewPage /></ProtectedRoute>} />
@@ -72,8 +73,6 @@ function App() {
           <Route element={<ResetPassword />} path="/users/:userId/reset-password/:token" />
           <Route element={accessToken ? <Navigate to="/" /> : <BannedPage />} path="/banned" />
         </Route>
-
-        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       
       <AdPopup />

@@ -1,40 +1,151 @@
+import { useEffect, useRef } from "react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { fetchRecipeById } from "@/features/recipe/services";
+import { Recipe } from "@/common/types/Recipe";
+import IngredientDots from "@/features/auth/components/ui/IngredientDots";
+import useReducedMotion from "@/common/hooks/useReducedMotion";
+import useMagnet from "@/common/hooks/useMagnet";
+import CheckoutShell from "../components/checkout/CheckoutShell";
+import RecipeThumb from "../components/checkout/RecipeThumb";
+import { pill, TEXT_LINK } from "../components/checkout/buttons";
+import { CARD_COPY } from "../data/plans";
+import { useSubscribe } from "../hooks/useSubscribe";
+import useCheckoutMotion from "../hooks/useCheckoutMotion";
+import { GateReason } from "../upgradePath";
 
-import { Crown, Lock } from 'lucide-react';
-import { useNavigate } from "react-router-dom";
-
+/**
+ * The premium gate. Says what was blocked (a members' recipe, or the recipe
+ * box on Free) and offers the cheapest plan that opens it, straight to checkout.
+ */
 export default function UpgradeToPremiumPage() {
     const navigate = useNavigate();
+    const [params] = useSearchParams();
+    const reason: GateReason = params.get("reason") === "favorites" ? "favorites" : "recipe";
+    const id = reason === "recipe" ? params.get("id") : null;
+    const reduced = useReducedMotion();
+    const rootRef = useRef<HTMLElement>(null);
+    const { subscribe, loading, plan, user, isLoggedIn, userLoading, hasLiveSubscription } = useSubscribe();
+
+    // Same query as the recipe page: for a locked recipe the API sends a preview.
+    const { data: recipe, isLoading: recipeLoading } = useQuery<Recipe>({
+        queryKey: ["recipe", id],
+        queryFn: () => fetchRecipeById(id!),
+        enabled: !!id,
+        retry: false,
+    });
+
+    const ready = !userLoading && !(id && recipeLoading);
+    useMagnet(reduced);
+    useCheckoutMotion(rootRef, ready ? reason : null, reduced);
+
+    useEffect(() => {
+        const previous = document.title;
+        document.title = reason === "favorites" ? "Keep your favourites | Wasfa" : "Members’ recipe | Wasfa";
+        return () => { document.title = previous; };
+    }, [reason]);
+
+    // Nothing to unlock any more (they paid, or the recipe isn't premium): send them on.
+    const member = user?.subscription?.status === "active";
+    if (reason === "favorites" && isLoggedIn && !userLoading && plan !== "FREE") return <Navigate to="/favorites" replace />;
+    if (recipe && (!recipe.premium || (member && !recipe.locked))) return <Navigate to={`/recipe/${recipe.id}`} replace />;
+
+    const goBack = () => {
+        // react-router keeps the history index in history.state; with nothing behind us, go Home.
+        if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+        else navigate("/");
+    };
+
+    const basic = `${CARD_COPY.BASIC.price}`;
+    const busy = loading !== null;
+    // Past-due or trialing plans hold a subscription that isn't active: subscribe() sends them to billing.
+    const primaryLabel = busy
+        ? hasLiveSubscription ? "Opening billing…" : "Opening checkout…"
+        : hasLiveSubscription ? "Update billing ↗" : `Start Basic · ${basic} / mo`;
+
+    const title = reason === "favorites"
+        ? "Keep the recipes you love."
+        : recipe ? `${recipe.name} is for members.` : "This recipe is for members.";
 
     return (
-        <div className="min-h-screen bg-gray-50 font-sans pb-20">
-            {/* Hero Section */}
-            <section className="pt-24 min-h-screen pb-16 px-4 text-center bg-white border-b border-gray-100">
-                <div className="inline-flex items-center justify-center p-3 bg-orange-100 rounded-full mb-6">
-                    <Lock className="w-8 h-8 text-orange-600" />
-                </div>
-                <h1 className="text-4xl sm:text-5xl font-extrabold text-gray-900 mb-6">
-                    Premium Quality Awaits
-                </h1>
-                <p className="text-lg sm:text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
-                    This recipe or page is part of our <span className="text-orange-600 font-bold">Premium Collection</span>.
-                    Upgrade your plan today to unlock exclusive recipes, advanced features, and a better culinary experience.
+        <CheckoutShell
+            rootRef={rootRef}
+            eyebrow={reason === "favorites" ? "Recipe box" : "Members’ recipe"}
+            aside={`Basic ${basic} · Pro ${CARD_COPY.PRO.price}`}
+            title={ready ? title : "One moment…"}
+        >
+            {!ready ? (
+                <p data-in="" role="status" className="m-0 flex items-center gap-3 text-body text-ink-muted">
+                    <IngredientDots tone="dark" /> Checking what you can open.
                 </p>
-                <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
-                    <button
-                        onClick={() => navigate("/")}
-                        className="px-8 py-3 cursor-pointer rounded-full font-semibold border-2 border-gray-200 text-gray-600 hover:bg-gray-50 transition-all"
-                    >
-                        Go Back
-                    </button>
-                    <button
-                        onClick={() => navigate("/plans")}
-                        className="px-8 py-3 rounded-full font-semibold cursor-pointer bg-orange-500 text-white hover:bg-orange-600 transition-all shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2"
-                    >
-                        <Crown className="w-5 h-5" />
-                        View Plans
-                    </button>
-                </div>
-            </section>
+            ) : (
+                <>
+                    <div className="flex flex-wrap-reverse items-center gap-[clamp(20px,3vw,28px)]">
+                        <div className="flex min-w-[220px] flex-1 flex-col gap-3.5">
+                            <p data-in="" className="m-0 text-body text-ink-muted [text-wrap:pretty]">
+                                {reason === "favorites"
+                                    ? "Save recipes to your own box and find them in one place: up to 10 on Basic, 20 on Pro."
+                                    : "Basic or Pro unlocks it, along with every other members’ recipe."}
+                            </p>
+                            {reason === "recipe" && recipe && recipe.ingredients.length > 0 && (
+                                <IngredientPeek ingredients={recipe.ingredients} />
+                            )}
+                        </div>
+                        {reason === "favorites" ? (
+                            <EmptySlots />
+                        ) : (
+                            <RecipeThumb name={recipe?.name ?? "Members’ recipe"} image={recipe?.image?.url} badge="Members" tilt={-2} />
+                        )}
+                    </div>
+
+                    <div data-in="" className="flex flex-wrap items-center gap-2.5">
+                        {isLoggedIn ? (
+                            <button
+                                type="button"
+                                data-magnet={busy ? undefined : ""}
+                                aria-busy={busy || undefined}
+                                disabled={busy}
+                                onClick={() => subscribe("Basic", recipe ? { recipe: { id: recipe.id, name: recipe.name, image: recipe.image?.url } } : undefined)}
+                                className={pill("primary", busy)}
+                            >
+                                {busy && <IngredientDots />}
+                                {primaryLabel}
+                            </button>
+                        ) : (
+                            <Link to="/login" data-magnet="" className={pill("primary")}>Sign in to continue</Link>
+                        )}
+                        <Link to="/plans" className={pill("outline")}>Compare plans</Link>
+                        <button type="button" onClick={goBack} className={`${TEXT_LINK} ml-1`}>← Back</button>
+                    </div>
+                </>
+            )}
+        </CheckoutShell>
+    );
+}
+
+/** The first few ingredients, fading out: what's on the other side of the gate. */
+function IngredientPeek({ ingredients }: { ingredients: string[] }) {
+    const shown = ingredients.slice(0, 3);
+    return (
+        <ul data-in="" aria-label="First ingredients" className="m-0 flex list-none flex-col gap-1 border-t border-dashed border-line-strong p-0 pt-2.5 text-sm">
+            {shown.map((item, i) => (
+                <li key={item} className="flex items-center gap-2.5" style={{ opacity: 1 - i * 0.28 }}>
+                    <span aria-hidden className="h-3 w-3 shrink-0 rounded-[2px] border-[1.5px] border-ink" />
+                    {item}
+                </li>
+            ))}
+            <li aria-hidden className="pl-[22px] text-ink-subtle opacity-50">…</li>
+        </ul>
+    );
+}
+
+/** Three empty card slots in a box: the favourites the Free plan can't keep. */
+function EmptySlots() {
+    return (
+        <div data-in="" aria-hidden className="mx-auto flex w-[min(200px,100%)] shrink-0 gap-2 rounded-[4px] border-[1.5px] border-ink bg-sand/60 p-3">
+            {[0, 1, 2].map((i) => (
+                <span key={i} className="aspect-[3/4] flex-1 rounded-[3px] border-[1.5px] border-dashed border-line-strong bg-paper/70" />
+            ))}
         </div>
     );
 }

@@ -18,6 +18,7 @@ export interface Recipe {
   level: LevelType;
   premium: boolean;
   comments: Review[];
+  locked?: boolean;
 }
 
 

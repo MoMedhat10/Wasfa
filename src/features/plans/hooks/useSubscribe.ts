@@ -9,6 +9,7 @@ import { useFetchUser } from "@/features/profile/hooks/useFetchUser";
 import { JwtPayload } from "@/common/types/Jwt";
 import { PlanKey } from "@/features/profile/constants";
 import { useBillingPortal } from "./useBillingPortal";
+import { pendingCheckout, PendingRecipe } from "../pendingCheckout";
 
 export type PlanTitle = "Free" | "Basic" | "Pro";
 
@@ -22,11 +23,7 @@ const priceIdFor = (title: PlanTitle): string | null =>
             ? import.meta.env.VITE_STRIPE_PRO_PLAN_PRICE_ID
             : null;
 
-/**
- * Moving to a paid plan, plus which plan the signed-in user is on. Free users
- * go through Stripe checkout; paid users already have a subscription, so they
- * switch in the billing portal (a second checkout would bill them twice).
- */
+
 export function useSubscribe() {
     const { accessToken } = useAuthStore();
     const decoded = accessToken ? jwtDecode<JwtPayload>(accessToken) : null;
@@ -34,8 +31,7 @@ export function useSubscribe() {
     const [loading, setLoading] = useState<PlanTitle | null>(null);
     const portal = useBillingPortal("plans");
 
-    // Leaving for Stripe keeps the clicked button busy; if the browser's Back button then restores
-    // this page from its back/forward cache, that busy state comes back with it. Clear it.
+    
     useEffect(() => {
         const onShow = (e: PageTransitionEvent) => {
             if (e.persisted) setLoading(null);
@@ -47,11 +43,11 @@ export function useSubscribe() {
     // Logged-out visitors count as FREE, matching the plans page.
     const plan: PlanKey = getUserPlan(user!);
     const isCurrent = (title: PlanTitle) => title.toUpperCase() === plan;
-    // Anyone with a live subscription changes it in the portal; checkout would refuse them
-    // (that includes past-due and trialing users, whom getUserPlan counts as FREE).
+   
     const hasLiveSubscription = !!user?.subscription && LIVE_STATUSES.includes(user.subscription.status);
 
-    const subscribe = async (title: PlanTitle) => {
+    /** `recipe`: the locked recipe that led here, offered back on the success page. */
+    const subscribe = async (title: PlanTitle, opts?: { recipe?: PendingRecipe }) => {
         if (!accessToken) {
             addToast({
                 title: "Please login first",
@@ -74,6 +70,7 @@ export function useSubscribe() {
         try {
             setLoading(title);
             const response = await api.post("/payments/checkout-session", { priceId });
+            pendingCheckout.save({ plan: title.toUpperCase() as PlanKey, fromPlan: plan, recipe: opts?.recipe });
             // Stay busy until the browser has left for Stripe, so a second click can't open another checkout.
             window.location.href = response.data.url;
         } catch (error: unknown) {

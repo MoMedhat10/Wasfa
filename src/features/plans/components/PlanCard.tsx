@@ -1,8 +1,8 @@
-import { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { PLANS, PlanKey } from "@/features/profile/constants";
 import { CARD_COPY } from "../data/plans";
 import { cardSwing } from "../hooks/usePlansMotion";
+import Stamp from "./Stamp";
 
 export type ActionKind = "primary" | "outline" | "muted";
 
@@ -99,21 +99,15 @@ export default function PlanCard({ plan, action, current, reduced }: PlanCardPro
             </div>
 
             {current && (
-                <div
-                    data-stamp=""
-                    role="img"
-                    aria-label="Your current plan"
-                    className="pointer-events-none absolute right-[18px] top-[62px] flex flex-col items-center rounded-[6px] border-[3px] border-[var(--stamp)] px-3 pb-[3px] pt-[5px] text-[var(--stamp)] shadow-[inset_0_0_0_2px_var(--ring),inset_0_0_0_3.5px_var(--stamp)]"
-                    style={{
-                        "--stamp": dark ? "var(--color-mustard)" : plan === "BASIC" ? "var(--color-sage)" : "var(--color-ink)",
-                        "--ring": dark ? "var(--color-ink)" : "var(--color-paper)",
-                        background: dark ? "rgba(50,42,37,.7)" : "rgba(255,253,248,.7)",
-                        transform: "rotate(-9deg)",
-                    } as CSSProperties}
-                >
-                    <span className="font-display text-[28px] leading-none tracking-[.06em]">YOURS</span>
-                    <span className="text-[8px] font-semibold uppercase tracking-[.22em]">current plan</span>
-                </div>
+                <Stamp
+                    word="YOURS"
+                    sub="current plan"
+                    label="Your current plan"
+                    className="absolute right-[18px] top-[62px]"
+                    color={dark ? "var(--color-mustard)" : plan === "BASIC" ? "var(--color-sage)" : "var(--color-ink)"}
+                    ring={dark ? "var(--color-ink)" : "var(--color-paper)"}
+                    background={dark ? "rgba(50,42,37,.7)" : "rgba(255,253,248,.7)"}
+                />
             )}
         </article>
     );

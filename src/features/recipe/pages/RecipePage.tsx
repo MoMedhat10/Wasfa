@@ -15,6 +15,7 @@ import RecipeCard from "../components/recipeCard/RecipeCard";
 import NotesRail from "../components/notesRail/NotesRail";
 import RecipePageSkeleton from "./RecipePageSkeleton";
 import RecipeError from "./RecipeError";
+import { upgradePath } from "@/features/plans/upgradePath";
 
 interface SaveButtonProps {
     recipeId: string;
@@ -41,19 +42,25 @@ export default function RecipePage() {
         window.scrollTo({ top: 0, behavior: "instant" });
     }, [])
 
+    // The API sends a locked preview of a premium recipe the viewer can't open. The client-side
+    // check is a backstop for a full recipe that still reaches someone without an active plan.
+    const notMember = !!recipe?.premium && !decoded?.isAdmin && user?.subscription?.status !== "active";
+    const locked = !!recipe?.locked || notMember;
+
     useEffect(() => {
+        if (!recipe) return;
         // A signed-in user may be a subscriber whose account just hasn't loaded yet.
-        if (accessToken && userPending) return;
-        if (user?.subscription?.status !== "active" && recipe?.premium === true) {
-            navigate("/upgrade");
+        if (recipe.locked || (notMember && !(accessToken && userPending))) {
+            // Replace, so Back from the gate doesn't land here and bounce straight back.
+            navigate(upgradePath("recipe", recipe.id), { replace: true });
         }
-    }, [id, user, recipe, navigate, accessToken, userPending]);
+    }, [recipe, notMember, navigate, accessToken, userPending]);
 
     if (isLoading) return <RecipePageSkeleton />;
     if (error) return <RecipeError message={error.message} onRetry={refetch} />;
     if (!recipe) return <RecipePageSkeleton />;
     // Don't show a premium recipe until the user is known to be a subscriber (the effect above redirects the rest).
-    if (recipe.premium && user?.subscription?.status !== "active") return <RecipePageSkeleton />;
+    if (locked) return <RecipePageSkeleton />;
 
     const canSave = !!accessToken && !decoded?.isAdmin && getUserPlan(user!) !== "FREE";
     const isFavorite = !!user?.favoriteRecipes.some((r) => r.id === id);

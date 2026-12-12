@@ -21,6 +21,7 @@ import SlotTile from "../components/SlotTile";
 import FavoritesEmpty from "../components/FavoritesEmpty";
 import FavoritesSkeleton from "../components/FavoritesSkeleton";
 import FavoritesError from "../components/FavoritesError";
+import { upgradePath } from "@/features/plans/upgradePath";
 
 const MAIN =
     "mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-[clamp(28px,3.4vw,44px)] px-[clamp(16px,4vw,56px)] pb-[clamp(64px,8vw,112px)] pt-[clamp(28px,4vw,56px)]";
@@ -56,7 +57,7 @@ export default function FavoriteRecipesPage() {
     }, [view, reduced]);
 
     // Free users (and paused, past-due plans, which read as Free) can't keep favourites.
-    if (plan === "FREE") return <Navigate to="/plans" replace />;
+    if (plan === "FREE") return <Navigate to={upgradePath("favorites")} replace />;
 
     if (isPending || isError || !user || !plan) {
         return (

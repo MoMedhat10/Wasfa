@@ -1,127 +1,70 @@
-import { motion } from "framer-motion";
-import { Button, Card, CardBody } from "@heroui/react";
-import { XCircle, RefreshCcw, Home, AlertCircle } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { PLANS } from "@/features/profile/constants";
+import IngredientDots from "@/features/auth/components/ui/IngredientDots";
+import useReducedMotion from "@/common/hooks/useReducedMotion";
+import useMagnet from "@/common/hooks/useMagnet";
+import CheckoutShell from "../components/checkout/CheckoutShell";
+import { pill, TEXT_LINK } from "../components/checkout/buttons";
+import { CARD_COPY } from "../data/plans";
+import { pendingCheckout } from "../pendingCheckout";
+import { PlanTitle, useSubscribe } from "../hooks/useSubscribe";
+import useCheckoutMotion from "../hooks/useCheckoutMotion";
 
-const CancelPage = () => {
-    const navigate = useNavigate();
+/** Stripe's cancel_url: nothing went wrong, so a calm ticket that names the plan and offers the same checkout again. */
+export default function CancelPage() {
+    const reduced = useReducedMotion();
+    const rootRef = useRef<HTMLElement>(null);
+    const { subscribe, loading, plan, isLoggedIn, userLoading } = useSubscribe();
+    // Kept (not cleared) so "Try again" can carry the same recipe back through checkout.
+    const [pending] = useState(() => pendingCheckout.read());
+
+    useMagnet(reduced);
+    useCheckoutMotion(rootRef, "cancel", reduced);
+
+    useEffect(() => {
+        const previous = document.title;
+        document.title = "Checkout cancelled | Wasfa";
+        return () => { document.title = previous; };
+    }, []);
+
+    const tried = pending && pending.plan !== "FREE" ? pending.plan : null;
+    const label = tried ? (PLANS[tried].label as PlanTitle) : null;
+    const busy = loading !== null;
 
     return (
-        <div className="min-h-[80vh] flex items-center justify-center p-4">
-            <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-                className="w-full max-w-lg"
-            >
-                <Card className="border-none bg-background/60 dark:bg-default-100/50 backdrop-blur-lg shadow-2xl">
-                    <CardBody className="flex flex-col items-center text-center p-8 md:p-12 overflow-hidden relative">
-                        {/* Background Decorative Circles */}
-                        <motion.div
-                            animate={{
-                                scale: [1, 1.5, 1],
-                                opacity: [0.1, 0.2, 0.1]
-                            }}
-                            transition={{ duration: 8, repeat: Infinity }}
-                            className="absolute -top-20 -right-20 w-64 h-64 bg-danger/20 rounded-full blur-3xl pointer-events-none"
-                        />
-
-                        <motion.div
-                            animate={{
-                                scale: [1, 1.2, 1],
-                                opacity: [0.1, 0.15, 0.1]
-                            }}
-                            transition={{ duration: 6, repeat: Infinity, delay: 1 }}
-                            className="absolute -bottom-20 -left-20 w-64 h-64 bg-warning/20 rounded-full blur-3xl pointer-events-none"
-                        />
-
-                        {/* Cancel Icon Animation */}
-                        <motion.div
-                            initial={{ scale: 0, rotate: -180 }}
-                            animate={{ scale: 1, rotate: 0 }}
-                            transition={{
-                                type: "spring",
-                                stiffness: 260,
-                                damping: 20,
-                                delay: 0.2
-                            }}
-                            className="mb-8 relative"
-                        >
-                            <div className="absolute inset-0 bg-danger/20 blur-3xl rounded-full scale-150" />
-                            <motion.div
-                                animate={{
-                                    y: [0, -10, 0]
-                                }}
-                                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                                className="relative z-10"
-                            >
-                                <XCircle className="w-24 h-24 text-danger md:w-32 md:h-32" />
-                                <motion.div
-                                    initial={{ opacity: 0, scale: 0 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    transition={{ delay: 0.8 }}
-                                    className="absolute -top-2 -right-2"
-                                >
-                                    <div className="bg-warning rounded-full p-2 shadow-lg">
-                                        <AlertCircle className="w-6 h-6 text-warning-foreground" />
-                                    </div>
-                                </motion.div>
-                            </motion.div>
-                        </motion.div>
-
-                        {/* Text Content */}
-                        <motion.h1
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.4 }}
-                            className="text-4xl font-bold mb-4 bg-gradient-to-r from-danger to-warning bg-clip-text text-transparent"
-                        >
-                            Payment Cancelled
-                        </motion.h1>
-
-                        <motion.p
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.5 }}
-                            className="text-default-500 mb-8 text-lg"
-                        >
-                            The payment process was interrupted or cancelled. Don't worry, no charges were made.
-                            If you experienced an issue, please try again or contact support.
-                        </motion.p>
-
-                        {/* Actions */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.6 }}
-                            className="flex flex-col sm:flex-row gap-4 w-full"
-                        >
-                            <Button
-                                color="danger"
-                                size="lg"
-                                variant="shadow"
-                                className="w-full font-semibold"
-                                startContent={<RefreshCcw size={18} />}
-                                onPress={() => navigate("/plans")}
-                            >
-                                Try Again
-                            </Button>
-                            <Button
-                                color="default"
-                                size="lg"
-                                variant="flat"
-                                className="w-full font-semibold"
-                                startContent={<Home size={18} />}
-                                onPress={() => navigate("/")}
-                            >
-                                Back to Home
-                            </Button>
-                        </motion.div>
-                    </CardBody>
-                </Card>
-            </motion.div>
-        </div>
+        <CheckoutShell
+            rootRef={rootRef}
+            torn
+            tilt={0.8}
+            dropTilt={6}
+            eyebrow={tried ? `${label} · ${CARD_COPY[tried].price} ${CARD_COPY[tried].unit}` : "Checkout"}
+            aside="Not charged"
+            title="Checkout cancelled."
+        >
+            <p data-in="" className="m-0 text-body text-ink-muted [text-wrap:pretty]">
+                No charge was made.
+                {isLoggedIn && !userLoading && <> You’re still on {PLANS[plan].label}.</>}
+                {pending?.recipe && <> {pending.recipe.name} will be here whenever you’re ready.</>}
+            </p>
+            <div data-in="" className="flex flex-wrap items-center gap-2.5">
+                {label ? (
+                    <button
+                        type="button"
+                        data-magnet={busy ? undefined : ""}
+                        aria-busy={busy || undefined}
+                        disabled={busy}
+                        onClick={() => subscribe(label, { recipe: pending?.recipe })}
+                        className={pill("dark", busy)}
+                    >
+                        {busy ? <><IngredientDots /> Opening checkout…</> : `Try ${label} again`}
+                    </button>
+                ) : (
+                    <Link to="/plans" data-magnet="" className={pill("dark")}>See plans</Link>
+                )}
+                {label && <Link to="/plans" className={pill("outline")}>Back to plans</Link>}
+                <Link to="/" className={`${TEXT_LINK} ml-1`}>Home</Link>
+            </div>
+        </CheckoutShell>
     );
-};
-
-export default CancelPage;
+}

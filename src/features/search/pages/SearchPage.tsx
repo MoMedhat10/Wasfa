@@ -1,131 +1,134 @@
-import RecipeGallery from "@/common/components/recipeGallery/RecipeGallery";
-import useAuthStore from "@/features/auth/store/auth";
-import { RecipeDefaults } from "@/features/home/services";
-import { filterType, limit, sortByType, sortType } from "@/features/home/types";
-import { useFetchUser } from "@/features/profile/hooks/useFetchUser";
-import { JwtPayload } from "@/common/types/Jwt";
-import { jwtDecode } from "jwt-decode";
-import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import useReducedMotion from "@/common/hooks/useReducedMotion";
+import useMagnet from "@/common/hooks/useMagnet";
+import { SortKey } from "../types";
+import useSearchList from "../hooks/useSearchList";
+import useMatches from "../hooks/useMatches";
+import useIngredientIndex from "../hooks/useIngredientIndex";
+import useSearchMotion, { dealCards } from "../hooks/useSearchMotion";
+import { groupMatches, headlineFor, pairsFor } from "../utils/group";
+import ListCard from "../components/ListCard";
+import PairChips from "../components/PairChips";
+import ResultsHead from "../components/ResultsHead";
+import FreeNote from "../components/FreeNote";
+import ResultGroup from "../components/ResultGroup";
+import ComboCards from "../components/ComboCards";
+import SearchSkeleton from "../components/SearchSkeleton";
+import SearchError from "../components/SearchError";
 
+const MAIN =
+    "mx-auto flex w-full max-w-[1240px] flex-1 flex-wrap items-start gap-[clamp(32px,4vw,56px)] px-[clamp(16px,4vw,56px)] pb-[clamp(64px,8vw,112px)] pt-[clamp(28px,4vw,56px)]";
 
+const MORE_ID = "search-worth-a-shop";
 
+export default function SearchPage() {
+    const reduced = useReducedMotion();
+    const rootRef = useRef<HTMLElement>(null);
+    const resultsRef = useRef<HTMLDivElement>(null);
+    const { list, setList, add, remove, full } = useSearchList();
+    const [sort, setSort] = useState<SortKey>("match");
+    const [showMore, setShowMore] = useState(false);
 
-function SearchPage() {
-    const [ingredients, setIngredients] = useState<string[]>([]);
-    const [ingredient, setIngredient] = useState<string>("");
-    const [searchParams] = useSearchParams();
-    const { accessToken } = useAuthStore();
-    const decoded = accessToken ? jwtDecode<JwtPayload>(accessToken) : null;
-    const { user } = useFetchUser(decoded?._id!);
-    const isPremiumUser = user?.subscription?.status === "active" ? true : false;
+    const hasList = list.length > 0;
+    const matches = useMatches(list);
+    const index = useIngredientIndex();
 
-    const sortBy = (searchParams.get('sortBy') as sortByType) || 'name';
-    const sortType = (searchParams.get('sort') as sortType) || 'asc';
-    const filterBy = (searchParams.get('filter') as filterType) || 'all';
-    const limit = (parseInt(searchParams.get('limit') || '6')) as limit;
-    const page = (parseInt(searchParams.get('page') || '1')) as number;
+    useEffect(() => {
+        window.scrollTo({ top: 0, behavior: "instant" });
+    }, []);
+    useMagnet(reduced);
+    useSearchMotion(rootRef, reduced);
 
-    const queryParams: RecipeDefaults = {
-        sortBy,
-        sortType,
-        filterBy,
-        limit,
-        ingredients,
-        page,
-        type: isPremiumUser ? "" : "free"
-    };
+    // A disabled query (empty list) still holds the last list's results as placeholder; ignore them.
+    const recipes = hasList ? matches.data : undefined;
+    const loading = hasList && matches.isPending;
+    const failed = hasList && matches.isError && !matches.isPlaceholderData;
+    const busy = hasList && matches.isPlaceholderData;
+    const groups = useMemo(() => (recipes ? groupMatches(recipes, sort) : null), [recipes, sort]);
+    const live = !!groups && !loading && !failed;
+    const noMatch = live && groups.all.length === 0;
 
+    const { headline, sub } = headlineFor(list, groups, failed ? "error" : loading ? "loading" : "ready");
+    const pairs = live ? pairsFor(groups.one) : [];
+    const lockedCount = live ? groups.all.filter(r => r.locked).length : 0;
+    const combos = index.data?.combos ?? [];
+    const moreOpen = !!groups && (showMore || (!groups.now.length && !groups.one.length));
 
-    const handleAddIngredient = () => {
-        if (ingredient.trim() !== "") {
-            setIngredients([...ingredients, ingredient.trim()]);
-            setIngredient("");
-        }
-    };
+    // Deal the cards after the list or sort changes, once fresh results are on the page.
+    const dealKey = live && !busy ? `${list.join(",")}|${sort}|${matches.dataUpdatedAt}` : hasList ? null : "empty";
+    useLayoutEffect(() => {
+        if (dealKey) dealCards(resultsRef.current, reduced);
+    }, [dealKey, reduced]);
+    // Opening "Worth a shop" deals only its own cards.
+    useLayoutEffect(() => {
+        if (showMore) dealCards(document.getElementById(MORE_ID), reduced);
+    }, [showMore, reduced]);
 
-    
-
-
-    const handleRemoveIngredient = (index: number) => {
-        const newIngredients = [...ingredients];
-        newIngredients.splice(index, 1);
-        setIngredients(newIngredients);
-    };
+    const clear = () => { setList([]); setShowMore(false); };
 
     return (
-        <section className="bg-gray-50 min-h-screen py-10">
-            <div className="container mx-auto px-4">
+        <main ref={rootRef} className={MAIN}>
+            <aside
+                aria-label="Your ingredients"
+                className="flex min-w-0 max-w-[380px] flex-[1_1_300px] flex-col gap-[22px] lg:sticky lg:top-[104px]"
+            >
+                <ListCard
+                    list={list}
+                    onAdd={add}
+                    onRemove={remove}
+                    onClear={clear}
+                    names={index.data?.ingredients ?? []}
+                    full={full}
+                    reduced={reduced}
+                />
+                {pairs.length > 0 && <PairChips pairs={pairs} onAdd={add} />}
+            </aside>
 
-                {/* Header */}
-                <div className="flex flex-col items-center max-w-2xl mx-auto text-center">
-                    <h1 className="text-3xl md:text-5xl font-extrabold text-gray-800 leading-tight">
-                        Find Recipes by Ingredients
-                    </h1>
-                    <p className="text-base md:text-lg text-gray-600 mt-3">
-                        Enter the ingredients you have and discover delicious recipes you can make right now!
-                    </p>
-                </div>
+            <section aria-label="Results" className="flex min-w-0 flex-[999_1_460px] flex-col gap-[clamp(28px,3.4vw,44px)]">
+                <ResultsHead
+                    headline={headline}
+                    sub={sub}
+                    sort={sort}
+                    onSort={live && groups.all.length > 0 ? setSort : null}
+                />
 
-                {/* Search Box */}
-                <div className="bg-white shadow-xl rounded-3xl p-6 max-w-2xl mx-auto mt-10">
-                    <p className="text-gray-700 font-medium mb-2">
-                        What ingredients do you have?
-                    </p>
+                {lockedCount > 0 && <FreeNote count={lockedCount} />}
 
-
-                    <div className="flex gap-3 mt-2">
-                        <input
-                            type="text"
-                            className="border border-gray-300 rounded-xl px-4 py-3 w-full placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-400 transition"
-                            placeholder="Type an ingredient and press Enter"
-                            value={ingredient}
-                            onChange={(e) => setIngredient(e.target.value)}
-                        />
-                        <button
-                            onClick={handleAddIngredient}
-                            disabled={ingredient.trim() === ""}
-                            className="bg-orange-500 cursor-pointer disabled:cursor-not-allowed disabled:bg-orange-300 hover:bg-orange-600 text-white px-6 py-3 rounded-xl font-semibold shadow-sm transition"
+                <div ref={resultsRef} className="flex flex-col gap-[clamp(28px,3.4vw,44px)]">
+                    {live && groups.all.length > 0 && (
+                        <div
+                            className="flex flex-col gap-[clamp(36px,4vw,52px)] transition-opacity duration-200"
+                            style={{ opacity: busy ? 0.4 : 1 }}
                         >
-                            Add
-                        </button>
-                    </div>
-
-                    {ingredients.length > 0 && (
-                        <div className="mt-6">
-                            <p className="font-semibold text-gray-700 mb-3">
-                                Selected Ingredients:
-                            </p>
-
-                            <div className="flex flex-wrap gap-2 sm:gap-3">
-                                {ingredients.map((item, index) => (
-                                    <span
-                                        key={index}
-                                        className="flex items-center gap-2 bg-orange-100 text-orange-700 font-medium px-4 py-2 rounded-full text-sm shadow-sm hover:bg-orange-200 transition"
-                                    >
-                                        {item}
-                                        <button
-                                            onClick={() => handleRemoveIngredient(index)}
-                                            className="text-xl px-1 cursor-pointer rounded-full font-bold transition"
-                                        >
-                                            ×
-                                        </button>
-                                    </span>
-                                ))}
-                            </div>
+                            {groups.now.length > 0 && (
+                                <ResultGroup title="Cook now" note="Everything’s on your list." recipes={groups.now} reduced={reduced} />
+                            )}
+                            {groups.one.length > 0 && (
+                                <ResultGroup title="One thing short" note="Grab one ingredient." recipes={groups.one} reduced={reduced} />
+                            )}
+                            {groups.more.length > 0 && (
+                                <ResultGroup
+                                    id={MORE_ID}
+                                    title="Worth a shop"
+                                    note="Two or more to buy."
+                                    recipes={groups.more}
+                                    reduced={reduced}
+                                    collapse={groups.now.length || groups.one.length
+                                        ? { open: moreOpen, onToggle: () => setShowMore(s => !s) }
+                                        : undefined}
+                                />
+                            )}
                         </div>
                     )}
 
+                    {(!hasList || noMatch) && combos.length > 0 && (
+                        <ComboCards combos={combos} onPick={(items) => { setList(items); setShowMore(false); }} />
+                    )}
+
+                    {loading && <SearchSkeleton />}
+                    {failed && <SearchError onRetry={() => matches.refetch()} />}
                 </div>
-
-
-                <main className="mt-20">
-                    <RecipeGallery queryParams={queryParams} Search isPremium={isPremiumUser} />
-                </main>
-
-            </div>
-        </section>
+            </section>
+        </main>
     );
 }
-
-export default SearchPage;

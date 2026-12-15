@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import { Link } from "react-router-dom";
 import { PLANS } from "@/features/profile/constants";
 import IngredientDots from "@/features/auth/components/ui/IngredientDots";
@@ -22,11 +23,7 @@ export default function CancelPage() {
     useMagnet(reduced);
     useCheckoutMotion(rootRef, "cancel", reduced);
 
-    useEffect(() => {
-        const previous = document.title;
-        document.title = "Checkout cancelled | Wasfa";
-        return () => { document.title = previous; };
-    }, []);
+    useDocumentMeta({ title: "Checkout cancelled" });
 
     const tried = pending && pending.plan !== "FREE" ? pending.plan : null;
     const label = tried ? (PLANS[tried].label as PlanTitle) : null;

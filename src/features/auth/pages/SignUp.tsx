@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import { Link } from "react-router-dom";
 import { passwordScore } from "../schemas";
 import { useAuthScene } from "../context/AuthSceneContext";
@@ -16,6 +17,7 @@ import GoogleSignInButton, { googleSignInEnabled } from "../components/ui/Google
 import OrDivider from "../components/ui/OrDivider";
 
 export default function SignUp() {
+    useDocumentMeta({ title: "Create your account", path: "/register" });
     const containerRef = useRef<HTMLDivElement>(null);
     const shake = useShake(containerRef);
     const {

@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import { Link } from "react-router-dom";
 import { useAuthScene, useSceneControls } from "../context/AuthSceneContext";
 import { useStaggerIn } from "../hooks/useStaggerIn";
@@ -9,6 +10,7 @@ import TextLink from "../components/ui/TextLink";
 import FormError from "../components/ui/FormError";
 
 export default function EmailConfirmation() {
+    useDocumentMeta({ title: "Confirm your email" });
     const containerRef = useRef<HTMLDivElement>(null);
     const { hop } = useSceneControls();
     const { step, resend, resent, resendError, isResending, cooldown } = useEmailVerification({ onResent: hop });

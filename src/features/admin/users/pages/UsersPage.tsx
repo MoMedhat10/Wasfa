@@ -1,4 +1,5 @@
 import UserFilters from '../components/UserFilters';
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import UsersTable from '../components/UsersTable';
 import { useState } from 'react';
 import { roleType, statusType } from '../services';
@@ -6,6 +7,7 @@ import { useUsers } from '../hooks/useUsers';
 import { Pagination } from '@heroui/react';
 
 const UsersPage = () => {
+    useDocumentMeta({ title: "Admin · Users" });
     const [role, setRole] = useState<roleType>("");
     const [status, setStatus] = useState<statusType>("");
     const [search, setSearch] = useState<string>("");

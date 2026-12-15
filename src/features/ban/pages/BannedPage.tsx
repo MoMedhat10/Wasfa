@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import useAuthStore from "@/features/auth/store/auth";
@@ -18,11 +19,7 @@ const BannedPage = () => {
     const containerRef = useRef<HTMLDivElement>(null);
     useStaggerIn(containerRef, "banned");
 
-    useEffect(() => {
-        const previous = document.title;
-        document.title = "Account suspended | Wasfa";
-        return () => { document.title = previous; };
-    }, []);
+    useDocumentMeta({ title: "Account suspended" });
 
     const handleSignOut = async () => {
         setSigningOut(true);

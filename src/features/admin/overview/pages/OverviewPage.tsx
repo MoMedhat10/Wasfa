@@ -1,4 +1,5 @@
 import StatsCard from '../components/StatsCard';
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import RecentActivity from '../components/RecentActivity';
 import OverviewError from '../components/OverviewError';
 import OverviewLoading from '../components/OverviewLoading';
@@ -7,6 +8,7 @@ import { useActivities } from '../hooks/useActivities';
 import { getActivityConfig, formatTimeAgo, getStatsCards } from '../utils';
 
 const OverviewPage = () => {
+    useDocumentMeta({ title: "Admin · Overview" });
     const { stats: fetchedStats, isError: statsError, isLoading: statsLoading, refetch: statsRefetch } = useStats();
     const { recentActivities, isLoading: activitiesLoading, isError: activitiesError, refetch: activitiesRefetch } = useActivities();
 

@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import { isEmailLike } from "../schemas";
 import { useAuthScene } from "../context/AuthSceneContext";
 import { useShake, useStaggerIn } from "../hooks/useStaggerIn";
@@ -15,6 +16,7 @@ import GoogleSignInButton, { googleSignInEnabled } from "../components/ui/Google
 import OrDivider from "../components/ui/OrDivider";
 
 export default function Login() {
+    useDocumentMeta({ title: "Sign in", path: "/login" });
     const containerRef = useRef<HTMLDivElement>(null);
     const shake = useShake(containerRef);
     const {

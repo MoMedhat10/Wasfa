@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import { Navigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import useAuthStore from "@/features/auth/store/auth";
@@ -28,6 +29,7 @@ const MAIN =
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-[clamp(22px,2.8vw,34px)]";
 
 export default function FavoriteRecipesPage() {
+    useDocumentMeta({ title: "Your recipe box" });
     const { accessToken } = useAuthStore();
     const { _id: userId } = jwtDecode<JwtPayload>(accessToken!);
     const { user, isError, isPending, refetch } = useFetchUser(userId);

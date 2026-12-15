@@ -17,6 +17,10 @@ import NotesRail from "../components/notesRail/NotesRail";
 import RecipePageSkeleton from "./RecipePageSkeleton";
 import RecipeError from "./RecipeError";
 import { upgradePath } from "@/features/plans/upgradePath";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
+import { ogImage } from "@/common/utils/ogImage";
+import { recipeJsonLd } from "../utils/recipeJsonLd";
+import ShareButton from "../components/shareButton/ShareButton";
 
 interface SaveButtonProps {
     recipeId: string;
@@ -49,6 +53,16 @@ export default function RecipePage() {
     const notMember = !!recipe?.premium && !decoded?.isAdmin && user?.subscription?.status !== "active";
     const locked = !!recipe?.locked || notMember;
 
+    // Canonical without ?serves: every scaled copy of a recipe is the same page.
+    const path = recipe ? `/recipe/${recipe.id}` : undefined;
+    useDocumentMeta({
+        title: recipe?.name,
+        description: recipe?.description,
+        image: recipe?.image?.url ? ogImage(recipe.image.url) : undefined,
+        path,
+        jsonLd: recipe && path && !locked ? recipeJsonLd(recipe, `${window.location.origin}${path}`) : undefined,
+    });
+
     useEffect(() => {
         if (!recipe) return;
         // A signed-in user may be a subscriber whose account just hasn't loaded yet.
@@ -74,6 +88,7 @@ export default function RecipePage() {
         >
             <div className="flex flex-wrap items-center justify-end gap-2 text-sm print:hidden">
                 {canSave && <SaveButton recipeId={recipe.id} userId={decoded!._id} isFavorite={isFavorite} reduced={reduced} />}
+                <ShareButton title={recipe.name} text={recipe.description} />
                 <button
                     type="button"
                     data-magnet=""

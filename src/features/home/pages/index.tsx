@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import { useLocation } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import useAuthStore from "@/features/auth/store/auth";
@@ -20,6 +21,7 @@ import Header from "@/common/components/Header/Header";
 const STOP_EVENTS = ["wheel", "touchstart", "keydown"] as const;
 
 export default function Home() {
+    useDocumentMeta({ path: "/" });
     const location = useLocation();
     const { accessToken } = useAuthStore();
     const decoded = accessToken ? jwtDecode<JwtPayload>(accessToken) : null;

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import useReducedMotion from "@/common/hooks/useReducedMotion";
 import useMagnet from "@/common/hooks/useMagnet";
 import { PLANS, PlanKey } from "@/features/profile/constants";
@@ -17,6 +18,7 @@ import PlansToast, { ToastMessage } from "../components/PlansToast";
 const TOAST_MS = 4200;
 
 export default function PlansPage() {
+    useDocumentMeta({ title: "Plans", description: "Free, Basic or Pro: daily ingredient searches, members’ recipes and your own recipe box.", path: "/plans" });
     const reduced = useReducedMotion();
     useMagnet(reduced);
     const rootRef = useRef<HTMLElement>(null);

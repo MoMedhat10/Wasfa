@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import { isEmailLike } from "../schemas";
 import { useAuthScene, useSceneControls } from "../context/AuthSceneContext";
 import { useShake, useStaggerIn } from "../hooks/useStaggerIn";
@@ -10,6 +11,7 @@ import TextLink from "../components/ui/TextLink";
 import FormError from "../components/ui/FormError";
 
 export default function ForgotPassword() {
+    useDocumentMeta({ title: "Reset your password" });
     const containerRef = useRef<HTMLDivElement>(null);
     const shake = useShake(containerRef);
     const { hop } = useSceneControls();

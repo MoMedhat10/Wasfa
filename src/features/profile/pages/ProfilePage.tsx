@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import { jwtDecode } from "jwt-decode";
 import useAuthStore from "@/features/auth/store/auth";
 import { JwtPayload } from "@/common/types/Jwt";
@@ -19,6 +20,7 @@ import { CONTAINER, KraftBoard, TableclothBand, pageBackground } from "../compon
 import ProfilePageSkeleton from "./ProfilePageSkeleton";
 
 export default function ProfilePage() {
+    useDocumentMeta({ title: "Your profile" });
     const { accessToken } = useAuthStore();
     const { _id: userId } = jwtDecode<JwtPayload>(accessToken!);
     const { user, isPending } = useFetchUser(userId);

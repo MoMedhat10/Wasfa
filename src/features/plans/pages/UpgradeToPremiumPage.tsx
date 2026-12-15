@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchRecipeById } from "@/features/recipe/services";
@@ -18,9 +19,9 @@ import { GateReason } from "../upgradePath";
 const OTHER_REASONS: GateReason[] = ["favorites", "searches"];
 
 const TITLES: Record<GateReason, string> = {
-    recipe: "Members’ recipe | Wasfa",
-    favorites: "Keep your favourites | Wasfa",
-    searches: "Search more every day | Wasfa",
+    recipe: "Members’ recipe",
+    favorites: "Keep your favourites",
+    searches: "Search more every day",
 };
 
 const EYEBROWS: Record<GateReason, string> = {
@@ -55,11 +56,7 @@ export default function UpgradeToPremiumPage() {
     useMagnet(reduced);
     useCheckoutMotion(rootRef, ready ? reason : null, reduced);
 
-    useEffect(() => {
-        const previous = document.title;
-        document.title = TITLES[reason];
-        return () => { document.title = previous; };
-    }, [reason]);
+    useDocumentMeta({ title: TITLES[reason] });
 
     // Nothing to unlock any more (they paid, or the recipe isn't premium): send them on.
     const member = user?.subscription?.status === "active";

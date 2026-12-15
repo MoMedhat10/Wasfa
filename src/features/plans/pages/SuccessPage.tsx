@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { jwtDecode } from "jwt-decode";
@@ -64,12 +65,10 @@ export default function SuccessPage() {
     });
     const plan = confirmedPlan(user, pending);
 
+    useDocumentMeta({ title: "Payment received" });
     useEffect(() => {
         // A locked preview cached before paying must not be served after it.
         queryClient.invalidateQueries({ queryKey: ["recipe"] });
-        const previous = document.title;
-        document.title = "Payment received | Wasfa";
-        return () => { document.title = previous; };
     }, [queryClient]);
 
     useEffect(() => {

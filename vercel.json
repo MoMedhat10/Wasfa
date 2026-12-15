@@ -1,6 +1,19 @@
 {
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://wasfa-api.onrender.com/api/:path*" },
+    {
+      "source": "/recipe/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot|LinkedInBot|TelegramBot|Discordbot|Pinterestbot|redditbot|SkypeUriPreview|Embedly|vkShare|Iframely).*"
+        }
+      ],
+      "destination": "https://wasfa-api.onrender.com/api/share/recipe/:id"
+    },
+    { "source": "/sitemap.xml", "destination": "https://wasfa-api.onrender.com/api/sitemap.xml" },
+    { "source": "/robots.txt", "destination": "https://wasfa-api.onrender.com/api/robots.txt" },
     { "source": "/(.*)", "destination": "/" }
   ]
 }

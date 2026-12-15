@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import ReviewFilters from '../components/ReviewFilters';
 import ReviewsTable from '../components/ReviewsTable';
 import { useReviews } from '../hooks/useReviews';
@@ -7,6 +8,7 @@ import ReviewPageSkeleton from './ReviewPageSkeleton';
 import { sortByType, sortType } from '../services';
 
 const ReviewsPage = () => {
+    useDocumentMeta({ title: "Admin · Reviews" });
     const [sortBy , setSortBy] = useState<sortByType>("newest")
     const [sort , setSort] = useState<sortType>("asc")
     const { comments , isLoading , isError , refetch } = useReviews({sortBy , sort});

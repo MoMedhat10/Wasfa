@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef } from "react";
+import { useId, useRef } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import useReducedMotion from "@/common/hooks/useReducedMotion";
 import { useNavItems } from "@/common/components/Header/NavigationItems";
@@ -32,11 +33,7 @@ export default function NotFoundPage() {
 
     useNotFoundMotion(rootRef, reduced);
 
-    useEffect(() => {
-        const previous = document.title;
-        document.title = "404 · Page not found | Wasfa";
-        return () => { document.title = previous; };
-    }, []);
+    useDocumentMeta({ title: "404 · Page not found" });
 
     const missing = readable(pathname + search);
     // react-router keeps the history index in history.state; a fresh tab or outside link has nothing behind it.

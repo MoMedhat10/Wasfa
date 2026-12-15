@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import { Link } from "react-router-dom";
 import { passwordScore } from "../schemas";
 import { useAuthScene } from "../context/AuthSceneContext";
@@ -11,6 +12,7 @@ import TextLink from "../components/ui/TextLink";
 import FormError from "../components/ui/FormError";
 
 export default function ResetPassword() {
+    useDocumentMeta({ title: "Choose a new password" });
     const containerRef = useRef<HTMLDivElement>(null);
     const shake = useShake(containerRef);
     const {

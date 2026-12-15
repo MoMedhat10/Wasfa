@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react';
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import RecipeFilters from '../components/RecipeFilters';
 import RecipesTable from '../components/RecipesTable';
 import { Button } from '@heroui/button';
@@ -8,6 +9,7 @@ import CreateRecipeModal from '../components/CreateRecipeModal';
 import { useDisclosure } from '@heroui/react';
 
 const RecipesPage = () => {
+    useDocumentMeta({ title: "Admin · Recipes" });
     const [search, setSearch] = useState<string>('');
     const [type, setType] = useState<"premium" | undefined>(undefined);
     const [sort, setSort] = useState<sortType>("asc");

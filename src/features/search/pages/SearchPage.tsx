@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import useReducedMotion from "@/common/hooks/useReducedMotion";
 import useMagnet from "@/common/hooks/useMagnet";
 import { SortKey } from "../types";
@@ -25,6 +26,7 @@ const MAIN =
 const MORE_ID = "search-worth-a-shop";
 
 export default function SearchPage() {
+    useDocumentMeta({ title: "Find recipes by ingredient", description: "Write down what’s in your kitchen and see what you can cook tonight, best matches first.", path: "/search" });
     const reduced = useReducedMotion();
     const rootRef = useRef<HTMLElement>(null);
     const resultsRef = useRef<HTMLDivElement>(null);

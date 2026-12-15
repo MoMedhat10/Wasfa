@@ -1,6 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet } from "react-router-dom";
 import gsap from "gsap";
+import { GoogleOAuthProvider } from "@react-oauth/google";
 import WasfaLogo from "@/common/components/WasfaLogo";
 import useReducedMotion from "@/common/hooks/useReducedMotion";
 import useMediaQuery from "@/common/hooks/useMediaQuery";
@@ -9,6 +10,8 @@ import type { AuthSceneHandle } from "../components/scene/AuthScene";
 
 // three.js only ships on auth routes.
 const AuthScene = lazy(() => import("../components/scene/AuthScene"));
+
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 const INITIAL_SCENE: SceneState = { filled: 0, caption: "Cook with what you already have." };
 
@@ -47,7 +50,14 @@ export default function AuthLayout() {
                         </Link>
 
                         <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center py-[clamp(12px,2.5vh,48px)]">
-                            <Outlet />
+                            {/* Google's script only loads on the auth pages, and only when a client ID is set. */}
+                            {GOOGLE_CLIENT_ID ? (
+                                <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID} locale="en">
+                                    <Outlet />
+                                </GoogleOAuthProvider>
+                            ) : (
+                                <Outlet />
+                            )}
                         </main>
 
                         <footer className="flex flex-wrap gap-[18px] text-xs text-ink-subtle">

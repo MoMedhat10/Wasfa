@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -16,6 +16,7 @@ export function useSignUp({ onFailure }: Options = {}) {
     const [step, setStep] = useState<SignUpStep>("form");
     const [serverError, setServerError] = useState<string | null>(null);
     const [sentTo, setSentTo] = useState("");
+    const showWelcome = useCallback(() => setStep("welcome"), []);
     const { mutateAsync: createAccount } = useMutation({ mutationFn: registerRequest });
 
     const {
@@ -44,6 +45,8 @@ export function useSignUp({ onFailure }: Options = {}) {
 
     return {
         step,
+        showWelcome,
+        clearServerError: useCallback(() => setServerError(null), []),
         sentTo,
         serverError,
         password,

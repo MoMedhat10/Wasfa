@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -6,10 +6,8 @@ import { useNavigate } from "react-router-dom";
 import { loginSchema } from "../schemas";
 import { LoginFormInputs, LoginStep } from "../types";
 import { login } from "../services";
-import useAuthStore from "../store/auth";
-import { apiMessage, wait } from "../utils/apiError";
-
-const WELCOME_MS = 1100;
+import { apiMessage, isBannedError } from "../utils/apiError";
+import { useCompleteSignIn } from "./useCompleteSignIn";
 
 interface Options {
     onFailure?: () => void;
@@ -17,8 +15,9 @@ interface Options {
 
 export function useLogin({ onFailure }: Options = {}) {
     const navigate = useNavigate();
-    const setAccessToken = useAuthStore((s) => s.setAccessToken);
     const [step, setStep] = useState<LoginStep>("form");
+    const showWelcome = useCallback(() => setStep("welcome"), []);
+    const complete = useCompleteSignIn(showWelcome);
     const [serverError, setServerError] = useState<string | null>(null);
     const { mutateAsync: signIn } = useMutation({ mutationFn: login });
 
@@ -38,18 +37,13 @@ export function useLogin({ onFailure }: Options = {}) {
         setServerError(null);
         try {
             const res = await signIn(data);
-
-            if (res.isBanned) {
+            await complete(res);
+        } catch (error) {
+            // The backend refuses a banned account's login with 403 { isBanned: true }.
+            if (isBannedError(error)) {
                 navigate("/banned", { replace: true });
                 return;
             }
-
-            setStep("welcome");
-            await wait(WELCOME_MS);
-            // Store the token only now: the /login route redirects as soon as a token exists.
-            setAccessToken(res.token);
-            navigate(res.isAdmin ? "/admin" : "/", { replace: true });
-        } catch (error) {
             setServerError(apiMessage(error, "We couldn't sign you in. Please try again."));
             onFailure?.();
         }
@@ -62,6 +56,8 @@ export function useLogin({ onFailure }: Options = {}) {
 
     return {
         step,
+        showWelcome,
+        clearServerError: useCallback(() => setServerError(null), []),
         email,
         password,
         serverError,

@@ -22,6 +22,12 @@ export function apiMessage(err: unknown, fallback = "Something went wrong. Pleas
     return message ? message.charAt(0).toUpperCase() + message.slice(1) : fallback;
 }
 
+/** True when the API refused the request because the account is banned (403 { isBanned: true }). */
+export function isBannedError(err: unknown): boolean {
+    if (!(err instanceof AxiosError) || err.response?.status !== 403) return false;
+    return (err.response.data as { isBanned?: boolean } | undefined)?.isBanned === true;
+}
+
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** True when the API says a reset / verification link is unknown, used or expired. */

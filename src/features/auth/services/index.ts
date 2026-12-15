@@ -1,14 +1,16 @@
 import api from "@/common/api";
 import { apiStatus } from "../utils/apiError";
-import { LoginFormInputs, LoginResponse, SignUpFormInputs } from "../types";
+import { GoogleLoginResponse, LoginFormInputs, LoginResponse, SignUpFormInputs } from "../types";
 
-/**
- * Raw API calls for the auth screens. Errors are re-thrown untouched (AxiosError)
- * so callers can read the status / message with utils/apiError.
- */
 
 export async function login(data: LoginFormInputs) {
     const { data: res } = await api.post<LoginResponse>("/auth/login", data);
+    return res;
+}
+
+/** Sign in (or sign up) with the ID token Google returned to the page. */
+export async function googleLogin(credential: string) {
+    const { data: res } = await api.post<GoogleLoginResponse>("/auth/google", { credential });
     return res;
 }
 
@@ -24,10 +26,7 @@ export async function resendVerification(userId: string) {
     await api.post(`/auth/users/${userId}/resend-verification-token`);
 }
 
-/**
- * Sends the reset link. "User not found" (404) is treated as success too, so the
- * screen never reveals which emails have an account.
- */
+
 export async function requestResetLink(email: string) {
     try {
         await api.post("/password/reset-link", { email });

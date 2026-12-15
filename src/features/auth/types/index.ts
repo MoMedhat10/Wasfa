@@ -18,8 +18,13 @@ export interface LoginResponse {
     isBanned: boolean;
 }
 
+export interface GoogleLoginResponse extends LoginResponse {
+    /** True when this sign-in created the account. */
+    isNewUser: boolean;
+}
+
 export type LoginStep = "form" | "welcome";
-export type SignUpStep = "form" | "inbox";
+export type SignUpStep = "form" | "inbox" | "welcome";
 export type ForgotPasswordStep = "form" | "sent";
 export type ResetPasswordStep = "validating" | "form" | "done" | "invalid";
 export type EmailVerificationStep = "checking" | "verified" | "invalid";

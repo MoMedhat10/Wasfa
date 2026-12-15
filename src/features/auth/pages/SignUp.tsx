@@ -4,6 +4,7 @@ import { passwordScore } from "../schemas";
 import { useAuthScene } from "../context/AuthSceneContext";
 import { useShake, useStaggerIn } from "../hooks/useStaggerIn";
 import { useSignUp } from "../hooks/useSignUp";
+import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 import AuthHeading from "../components/ui/AuthHeading";
 import TextField from "../components/ui/TextField";
 import NewPasswordFields from "../components/ui/NewPasswordFields";
@@ -11,30 +12,51 @@ import Checkbox from "../components/ui/Checkbox";
 import AuthButton, { buttonClasses } from "../components/ui/AuthButton";
 import TextLink from "../components/ui/TextLink";
 import FormError from "../components/ui/FormError";
+import GoogleSignInButton, { googleSignInEnabled } from "../components/ui/GoogleSignInButton";
+import OrDivider from "../components/ui/OrDivider";
 
 export default function SignUp() {
     const containerRef = useRef<HTMLDivElement>(null);
     const shake = useShake(containerRef);
     const {
-        step, sentTo, serverError, password, confirm,
+        step, showWelcome, clearServerError, sentTo, serverError, password, confirm,
         register, errors, isSubmitting, onSubmit, backToForm,
     } = useSignUp({ onFailure: shake });
+    const google = useGoogleSignIn({ showWelcome, onFailure: shake, onStart: clearServerError });
+    // Whichever method was tried last owns the error line.
+    const submit: typeof onSubmit = (e) => { google.clearError(); return onSubmit(e); };
 
     useAuthScene({
-        filled: step === "inbox" ? 3 : passwordScore(password),
+        filled: step === "inbox" || step === "welcome" ? 3 : passwordScore(password),
         order: [0, 1, 2, 3, 4],
         simmer: step === "inbox" ? 1 : 0,
-        caption: step === "inbox" ? "Simmering…" : "Your pantry, your recipes.",
+        caption: step === "inbox" ? "Simmering…" : step === "welcome" ? "Dinner, sorted." : "Your pantry, your recipes.",
+        celebrate: step === "welcome",
     });
     useStaggerIn(containerRef, step);
 
     return (
         <div ref={containerRef}>
             {step === "form" && (
-                <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+                <form noValidate onSubmit={submit} className="flex flex-col gap-5">
                     <AuthHeading title="Create your account">
                         Free to start. Find recipes from what's already in your kitchen.
                     </AuthHeading>
+
+                    {googleSignInEnabled && (
+                        <div data-in className="flex flex-col gap-3">
+                            <GoogleSignInButton
+                                text="signup_with"
+                                onCredential={google.onCredential}
+                                onError={google.onError}
+                                pending={google.isPending}
+                            />
+                            <p className="m-0 text-center text-xs text-ink-subtle">
+                                By continuing with Google you agree to the Terms of Service and Privacy Policy.
+                            </p>
+                            <OrDivider />
+                        </div>
+                    )}
 
                     <div data-in data-fields className="flex flex-col gap-3.5">
                         <TextField
@@ -68,7 +90,7 @@ export default function SignUp() {
                     </div>
 
                     <div data-in className="flex flex-col gap-3.5">
-                        <FormError message={serverError} />
+                        <FormError message={google.error ?? serverError} />
                         <AuthButton type="submit" loading={isSubmitting} loadingText="Creating account…">
                             Create account
                         </AuthButton>
@@ -77,6 +99,14 @@ export default function SignUp() {
                         </p>
                     </div>
                 </form>
+            )}
+
+            {step === "welcome" && (
+                <div className="flex flex-col gap-3.5" role="status">
+                    <AuthHeading eyebrow="Signed in" tone="success" title={google.isNewUser ? "Welcome to Wasfa." : "Welcome back."}>
+                        Taking you to your kitchen…
+                    </AuthHeading>
+                </div>
             )}
 
             {step === "inbox" && (

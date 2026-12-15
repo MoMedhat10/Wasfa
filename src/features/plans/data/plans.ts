@@ -15,17 +15,13 @@ export interface PlanCardCopy {
 }
 
 export const CARD_COPY: Record<PlanKey, PlanCardCopy> = {
-    FREE: { tagline: "Trying it out", price: "$0", unit: "forever", headline: "10 searches / month", blurb: "Basic recipes, ratings and community access.", tilt: -1.4, dropTilt: -9 },
-    BASIC: { tagline: "Cooks most days", price: "$10", unit: "/ month", headline: "50 searches / month", blurb: "More premium recipes, advanced filters, save up to 10 favourites.", tilt: 0.6, dropTilt: 2 },
-    PRO: { tagline: "Most popular", price: "$20", unit: "/ month", headline: "Unlimited searches", blurb: "Every premium recipe, save up to 20 favourites, no ads.", tilt: 1.4, dropTilt: 9 },
+    FREE: { tagline: "Trying it out", price: "$0", unit: "forever", headline: "10 searches a day", blurb: "Basic recipes, ratings and community access.", tilt: -1.4, dropTilt: -9 },
+    BASIC: { tagline: "Cooks most days", price: "$10", unit: "/ month", headline: "30 searches a day", blurb: "More premium recipes, advanced filters, save up to 10 favourites.", tilt: 0.6, dropTilt: 2 },
+    PRO: { tagline: "Most popular", price: "$20", unit: "/ month", headline: "60 searches a day", blurb: "Every premium recipe, save up to 20 favourites, no ads.", tilt: 1.4, dropTilt: 9 },
 };
 
-/** What the plan allows each month, for the usage card. */
-export const ALLOWANCE: Record<PlanKey, string> = {
-    FREE: "10 searches a month",
-    BASIC: "50 searches a month",
-    PRO: "Unlimited searches",
-};
+/** Ingredient searches a day on each plan (the server enforces them; they reset at midnight Cairo time). */
+export const SEARCHES_PER_DAY: Record<PlanKey | "GUEST", number> = { GUEST: 3, FREE: 10, BASIC: 30, PRO: 60 };
 
 export type CompareRow = [label: string, free: string, basic: string, pro: string];
 
@@ -33,7 +29,7 @@ export const COMPARE_GROUPS: { group: string; rows: CompareRow[] }[] = [
     {
         group: "Cooking",
         rows: [
-            ["Ingredient searches", "10 / month", "50 / month", "Unlimited"],
+            ["Ingredient searches", "10 / day", "30 / day", "60 / day"],
             ["Premium recipes", "—", "More", "All"],
             ["Recipe filters", "Basic", "Advanced", "All advanced"],
             ["Ratings & community", "✓", "✓", "✓"],

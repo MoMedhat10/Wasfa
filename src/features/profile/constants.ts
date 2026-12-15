@@ -21,7 +21,7 @@ export const PLANS: Record<PlanKey, PlanStyle> = {
     FREE: {
         label: "Free",
         price: "$0 · forever",
-        features: ["10 searches / month", "Basic recipes, ratings and community"],
+        features: ["10 searches a day", "Basic recipes, ratings and community"],
         capacity: 0,
         stamp: "var(--color-ink)",
         panel: "bg-transparent text-ink",
@@ -33,7 +33,7 @@ export const PLANS: Record<PlanKey, PlanStyle> = {
     BASIC: {
         label: "Basic",
         price: "$10 / month",
-        features: ["50 searches / month", "More premium recipes", "Advanced filters", "Save up to 10 favourites"],
+        features: ["30 searches a day", "More premium recipes", "Advanced filters", "Save up to 10 favourites"],
         capacity: 10,
         stamp: "var(--color-sage)",
         panel: "bg-paper text-ink",
@@ -45,7 +45,7 @@ export const PLANS: Record<PlanKey, PlanStyle> = {
     PRO: {
         label: "Pro",
         price: "$20 / month",
-        features: ["Unlimited searches", "All premium recipes", "Save up to 20 favourites"],
+        features: ["60 searches a day", "All premium recipes", "Save up to 20 favourites"],
         capacity: 20,
         stamp: "var(--color-primary)",
         panel: "bg-ink text-canvas",

@@ -4,6 +4,7 @@ import useMagnet from "@/common/hooks/useMagnet";
 import { SortKey } from "../types";
 import useSearchList from "../hooks/useSearchList";
 import useMatches from "../hooks/useMatches";
+import useSearchQuota from "../hooks/useSearchQuota";
 import useIngredientIndex from "../hooks/useIngredientIndex";
 import useSearchMotion, { dealCards } from "../hooks/useSearchMotion";
 import { groupMatches, headlineFor, pairsFor } from "../utils/group";
@@ -15,6 +16,8 @@ import ResultGroup from "../components/ResultGroup";
 import ComboCards from "../components/ComboCards";
 import SearchSkeleton from "../components/SearchSkeleton";
 import SearchError from "../components/SearchError";
+import SearchLimitReached from "../components/SearchLimitReached";
+import { searchLimitOf } from "../utils/quota";
 
 const MAIN =
     "mx-auto flex w-full max-w-[1240px] flex-1 flex-wrap items-start gap-[clamp(32px,4vw,56px)] px-[clamp(16px,4vw,56px)] pb-[clamp(64px,8vw,112px)] pt-[clamp(28px,4vw,56px)]";
@@ -25,12 +28,14 @@ export default function SearchPage() {
     const reduced = useReducedMotion();
     const rootRef = useRef<HTMLElement>(null);
     const resultsRef = useRef<HTMLDivElement>(null);
-    const { list, setList, add, remove, full } = useSearchList();
+    const { list, searched, add, remove, clear: clearList, search, searchFor, dirty, full } = useSearchList();
     const [sort, setSort] = useState<SortKey>("match");
     const [showMore, setShowMore] = useState(false);
 
-    const hasList = list.length > 0;
-    const matches = useMatches(list);
+    // Results follow the list last searched, not the one being written.
+    const hasList = searched.length > 0;
+    const matches = useMatches(searched);
+    const quota = useSearchQuota();
     const index = useIngredientIndex();
 
     useEffect(() => {
@@ -43,19 +48,20 @@ export default function SearchPage() {
     const recipes = hasList ? matches.data : undefined;
     const loading = hasList && matches.isPending;
     const failed = hasList && matches.isError && !matches.isPlaceholderData;
+    const limit = failed ? searchLimitOf(matches.error) : undefined;
     const busy = hasList && matches.isPlaceholderData;
     const groups = useMemo(() => (recipes ? groupMatches(recipes, sort) : null), [recipes, sort]);
     const live = !!groups && !loading && !failed;
     const noMatch = live && groups.all.length === 0;
 
-    const { headline, sub } = headlineFor(list, groups, failed ? "error" : loading ? "loading" : "ready");
+    const { headline, sub } = headlineFor(searched, groups, limit ? "limit" : failed ? "error" : loading ? "loading" : "ready");
     const pairs = live ? pairsFor(groups.one) : [];
     const lockedCount = live ? groups.all.filter(r => r.locked).length : 0;
     const combos = index.data?.combos ?? [];
     const moreOpen = !!groups && (showMore || (!groups.now.length && !groups.one.length));
 
     // Deal the cards after the list or sort changes, once fresh results are on the page.
-    const dealKey = live && !busy ? `${list.join(",")}|${sort}|${matches.dataUpdatedAt}` : hasList ? null : "empty";
+    const dealKey = live && !busy ? `${searched.join(",")}|${sort}|${matches.dataUpdatedAt}` : hasList ? null : "empty";
     useLayoutEffect(() => {
         if (dealKey) dealCards(resultsRef.current, reduced);
     }, [dealKey, reduced]);
@@ -64,7 +70,7 @@ export default function SearchPage() {
         if (showMore) dealCards(document.getElementById(MORE_ID), reduced);
     }, [showMore, reduced]);
 
-    const clear = () => { setList([]); setShowMore(false); };
+    const clear = () => { clearList(); setShowMore(false); };
 
     return (
         <main ref={rootRef} className={MAIN}>
@@ -77,6 +83,9 @@ export default function SearchPage() {
                     onAdd={add}
                     onRemove={remove}
                     onClear={clear}
+                    onSearch={() => { search(); setShowMore(false); }}
+                    dirty={dirty}
+                    quota={quota.data}
                     names={index.data?.ingredients ?? []}
                     full={full}
                     reduced={reduced}
@@ -122,11 +131,12 @@ export default function SearchPage() {
                     )}
 
                     {(!hasList || noMatch) && combos.length > 0 && (
-                        <ComboCards combos={combos} onPick={(items) => { setList(items); setShowMore(false); }} />
+                        <ComboCards combos={combos} onPick={(items) => { searchFor(items); setShowMore(false); }} />
                     )}
 
                     {loading && <SearchSkeleton />}
-                    {failed && <SearchError onRetry={() => matches.refetch()} />}
+                    {limit && <SearchLimitReached quota={limit} />}
+                    {failed && !limit && <SearchError onRetry={() => matches.refetch()} />}
                 </div>
             </section>
         </main>

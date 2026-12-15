@@ -8,7 +8,7 @@ import { ORDER } from "@/features/plans/data/plans";
 gsap.registerPlugin(ScrollTrigger);
 
 const PRO_FEATURES = [
-    "Unlimited searches",
+    "60 searches a day",
     "All premium recipes",
     "Save up to 20 favourites",
     "No ads",
@@ -27,8 +27,8 @@ interface SlimPlan {
 }
 
 const SLIM: SlimPlan[] = [
-    { title: "Free", price: "$0", period: "forever", searches: "10 searches / month", summary: "Basic recipes, ratings and community access.", cta: "Get started free", primary: false },
-    { title: "Basic", price: "$10", period: "/ month", searches: "50 searches / month", summary: "More premium recipes, advanced filters, 10 favourites.", cta: "Upgrade to Basic", primary: true },
+    { title: "Free", price: "$0", period: "forever", searches: "10 searches a day", summary: "Basic recipes, ratings and community access.", cta: "Get started free", primary: false },
+    { title: "Basic", price: "$10", period: "/ month", searches: "30 searches a day", summary: "More premium recipes, advanced filters, 10 favourites.", cta: "Upgrade to Basic", primary: true },
 ];
 
 export default function PlansSection({ reduced }: { reduced: boolean }) {
@@ -92,9 +92,9 @@ export default function PlansSection({ reduced }: { reduced: boolean }) {
             <div className="flex flex-wrap items-end justify-between gap-6">
                 <div className="flex max-w-[640px] flex-col gap-3">
                     <span className="text-eyebrow font-medium uppercase tracking-[.14em] text-primary">Plans</span>
-                    <h2 id="plans-title" className="m-0 font-display text-[clamp(36px,4.4vw,64px)] font-normal leading-none text-balance">Cook without limits.</h2>
+                    <h2 id="plans-title" className="m-0 font-display text-[clamp(36px,4.4vw,64px)] font-normal leading-none text-balance">Search more, cook more.</h2>
                     <p className="m-0 max-w-[32em] text-[17px] leading-normal text-ink-muted">
-                        Start free with 10 searches a month. Go Pro when your pantry outgrows it.
+                        Start free with 10 searches a day. Go Pro when your pantry outgrows it.
                     </p>
                 </div>
                 <Link to="/plans" className="text-[15px] text-ink underline underline-offset-4 hover:text-primary">Compare all plans →</Link>
@@ -116,7 +116,7 @@ export default function PlansSection({ reduced }: { reduced: boolean }) {
                             <span className="font-display text-[clamp(64px,7vw,104px)] leading-[.9] tracking-[-.02em]">$20</span>
                             <span className="text-[15px] text-taupe">per month</span>
                         </div>
-                        <span className="text-base text-mustard">Unlimited searches</span>
+                        <span className="text-base text-mustard">60 searches a day</span>
                     </div>
                     <div className="relative h-px bg-canvas/15" />
                     <ul className="relative m-0 grid flex-1 list-none grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] content-start gap-x-6 gap-y-3 p-0">

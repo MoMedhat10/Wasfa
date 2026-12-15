@@ -42,10 +42,11 @@ export const joinOr = (a: string[]) => (a.length < 2 ? a[0] ?? "" : `${a.slice(0
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** The results heading and the line under it. */
-export function headlineFor(list: string[], g: MatchGroups | null, state: "ready" | "loading" | "error"): { headline: string; sub: string } {
+export function headlineFor(list: string[], g: MatchGroups | null, state: "ready" | "loading" | "error" | "limit"): { headline: string; sub: string } {
     if (!list.length) {
-        return { headline: "Start with what’s in the fridge.", sub: "Write down a few ingredients and we’ll show what you can cook. Or start from one of these." };
+        return { headline: "Start with what’s in the fridge.", sub: "Write down a few ingredients, press Search, and we’ll show what you can cook. Or start from one of these." };
     }
+    if (state === "limit") return { headline: `Cooking with ${joinOr(list).replace(/ or /, " and ")}.`, sub: "Today’s searches are used up." };
     if (state === "error") return { headline: `Cooking with ${joinOr(list).replace(/ or /, " and ")}.`, sub: "We couldn’t fetch recipes just now." };
     if (state === "loading" || !g) return { headline: "Finding recipes…", sub: `Looking for dishes with ${joinOr(list)}.` };
     if (!g.all.length) {

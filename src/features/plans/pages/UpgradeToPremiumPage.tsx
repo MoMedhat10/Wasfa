@@ -9,19 +9,35 @@ import useMagnet from "@/common/hooks/useMagnet";
 import CheckoutShell from "../components/checkout/CheckoutShell";
 import RecipeThumb from "../components/checkout/RecipeThumb";
 import { pill, TEXT_LINK } from "../components/checkout/buttons";
-import { CARD_COPY } from "../data/plans";
-import { useSubscribe } from "../hooks/useSubscribe";
+import { CARD_COPY, SEARCHES_PER_DAY } from "../data/plans";
+import { PlanTitle, useSubscribe } from "../hooks/useSubscribe";
 import useCheckoutMotion from "../hooks/useCheckoutMotion";
 import { GateReason } from "../upgradePath";
 
+/** Reasons other than a locked recipe; anything else in the URL reads as "recipe". */
+const OTHER_REASONS: GateReason[] = ["favorites", "searches"];
+
+const TITLES: Record<GateReason, string> = {
+    recipe: "Members’ recipe | Wasfa",
+    favorites: "Keep your favourites | Wasfa",
+    searches: "Search more every day | Wasfa",
+};
+
+const EYEBROWS: Record<GateReason, string> = {
+    recipe: "Members’ recipe",
+    favorites: "Recipe box",
+    searches: "Daily searches",
+};
+
 /**
- * The premium gate. Says what was blocked (a members' recipe, or the recipe
- * box on Free) and offers the cheapest plan that opens it, straight to checkout.
+ * The premium gate. Says what was blocked (a members' recipe, the recipe box on Free,
+ * or the day's searches) and offers the cheapest plan that opens it, straight to checkout.
  */
 export default function UpgradeToPremiumPage() {
     const navigate = useNavigate();
     const [params] = useSearchParams();
-    const reason: GateReason = params.get("reason") === "favorites" ? "favorites" : "recipe";
+    const asked = params.get("reason") as GateReason | null;
+    const reason: GateReason = asked && OTHER_REASONS.includes(asked) ? asked : "recipe";
     const id = reason === "recipe" ? params.get("id") : null;
     const reduced = useReducedMotion();
     const rootRef = useRef<HTMLElement>(null);
@@ -41,13 +57,14 @@ export default function UpgradeToPremiumPage() {
 
     useEffect(() => {
         const previous = document.title;
-        document.title = reason === "favorites" ? "Keep your favourites | Wasfa" : "Members’ recipe | Wasfa";
+        document.title = TITLES[reason];
         return () => { document.title = previous; };
     }, [reason]);
 
     // Nothing to unlock any more (they paid, or the recipe isn't premium): send them on.
     const member = user?.subscription?.status === "active";
     if (reason === "favorites" && isLoggedIn && !userLoading && plan !== "FREE") return <Navigate to="/favorites" replace />;
+    if (reason === "searches" && isLoggedIn && !userLoading && plan === "PRO") return <Navigate to="/search" replace />;
     if (recipe && (!recipe.premium || (member && !recipe.locked))) return <Navigate to={`/recipe/${recipe.id}`} replace />;
 
     const goBack = () => {
@@ -57,20 +74,26 @@ export default function UpgradeToPremiumPage() {
     };
 
     const basic = `${CARD_COPY.BASIC.price}`;
+    // A Basic member out of searches moves up to Pro; everyone else starts with Basic.
+    const target: PlanTitle = reason === "searches" && plan === "BASIC" ? "Pro" : "Basic";
     const busy = loading !== null;
     // Past-due or trialing plans hold a subscription that isn't active: subscribe() sends them to billing.
     const primaryLabel = busy
         ? hasLiveSubscription ? "Opening billing…" : "Opening checkout…"
-        : hasLiveSubscription ? "Update billing ↗" : `Start Basic · ${basic} / mo`;
+        : hasLiveSubscription
+            ? target === "Pro" && plan === "BASIC" ? "Switch to Pro ↗" : "Update billing ↗"
+            : `Start ${target} · ${target === "Pro" ? CARD_COPY.PRO.price : basic} / mo`;
 
     const title = reason === "favorites"
         ? "Keep the recipes you love."
-        : recipe ? `${recipe.name} is for members.` : "This recipe is for members.";
+        : reason === "searches"
+            ? "Search more every day."
+            : recipe ? `${recipe.name} is for members.` : "This recipe is for members.";
 
     return (
         <CheckoutShell
             rootRef={rootRef}
-            eyebrow={reason === "favorites" ? "Recipe box" : "Members’ recipe"}
+            eyebrow={EYEBROWS[reason]}
             aside={`Basic ${basic} · Pro ${CARD_COPY.PRO.price}`}
             title={ready ? title : "One moment…"}
         >
@@ -85,7 +108,9 @@ export default function UpgradeToPremiumPage() {
                             <p data-in="" className="m-0 text-body text-ink-muted [text-wrap:pretty]">
                                 {reason === "favorites"
                                     ? "Save recipes to your own box and find them in one place: up to 10 on Basic, 20 on Pro."
-                                    : "Basic or Pro unlocks it, along with every other members’ recipe."}
+                                    : reason === "searches"
+                                        ? `Basic gives you ${SEARCHES_PER_DAY.BASIC} ingredient searches a day, Pro ${SEARCHES_PER_DAY.PRO}. Searching the same list again is always free, and your count resets at midnight (Cairo time).`
+                                        : "Basic or Pro unlocks it, along with every other members’ recipe."}
                             </p>
                             {reason === "recipe" && recipe && recipe.ingredients.length > 0 && (
                                 <IngredientPeek ingredients={recipe.ingredients} />
@@ -93,6 +118,8 @@ export default function UpgradeToPremiumPage() {
                         </div>
                         {reason === "favorites" ? (
                             <EmptySlots />
+                        ) : reason === "searches" ? (
+                            <DailyTally />
                         ) : (
                             <RecipeThumb name={recipe?.name ?? "Members’ recipe"} image={recipe?.image?.url} badge="Members" tilt={-2} />
                         )}
@@ -105,7 +132,7 @@ export default function UpgradeToPremiumPage() {
                                 data-magnet={busy ? undefined : ""}
                                 aria-busy={busy || undefined}
                                 disabled={busy}
-                                onClick={() => subscribe("Basic", recipe ? { recipe: { id: recipe.id, name: recipe.name, image: recipe.image?.url } } : undefined)}
+                                onClick={() => subscribe(target, recipe ? { recipe: { id: recipe.id, name: recipe.name, image: recipe.image?.url } } : undefined)}
                                 className={pill("primary", busy)}
                             >
                                 {busy && <IngredientDots />}
@@ -145,6 +172,21 @@ function EmptySlots() {
         <div data-in="" aria-hidden className="mx-auto flex w-[min(200px,100%)] shrink-0 gap-2 rounded-[4px] border-[1.5px] border-ink bg-sand/60 p-3">
             {[0, 1, 2].map((i) => (
                 <span key={i} className="aspect-[3/4] flex-1 rounded-[3px] border-[1.5px] border-dashed border-line-strong bg-paper/70" />
+            ))}
+        </div>
+    );
+}
+
+/** Searches a day on each plan, as tally marks on a card: what upgrading adds. */
+function DailyTally() {
+    const rows: [string, number][] = [["Free", SEARCHES_PER_DAY.FREE], ["Basic", SEARCHES_PER_DAY.BASIC], ["Pro", SEARCHES_PER_DAY.PRO]];
+    return (
+        <div data-in="" aria-hidden className="mx-auto flex w-[min(220px,100%)] shrink-0 flex-col gap-2.5 rounded-[4px] border-[1.5px] border-ink bg-paper p-3.5">
+            {rows.map(([label, n]) => (
+                <div key={label} className="flex flex-col gap-1">
+                    <span className="flex justify-between text-xs text-ink-muted"><span>{label}</span><span>{n} / day</span></span>
+                    <span className="h-2 rounded-[2px] bg-primary" style={{ width: `${(n / SEARCHES_PER_DAY.PRO) * 100}%` }} />
+                </div>
             ))}
         </div>
     );

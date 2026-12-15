@@ -35,3 +35,20 @@ export interface IngredientIndex {
 }
 
 export type SortKey = "match" | "quick" | "rating";
+
+/** Today's ingredient searches, from the server (it counts them; each new ingredient set once a day). */
+export interface SearchQuota {
+    plan: "GUEST" | "FREE" | "BASIC" | "PRO" | "ADMIN";
+    /** null: no limit (admins). */
+    limit: number | null;
+    used: number;
+    remaining: number | null;
+    /** ISO time the count goes back to zero: midnight in Cairo. */
+    resetAt: string;
+}
+
+export interface MatchResponse {
+    recipes: MatchRecipe[];
+    /** Missing only for an empty list, which isn't counted. */
+    quota?: SearchQuota;
+}

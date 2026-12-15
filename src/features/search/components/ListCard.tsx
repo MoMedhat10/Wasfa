@@ -1,6 +1,7 @@
 import { KeyboardEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { IngredientName } from "../types";
+import { IngredientName, SearchQuota } from "../types";
 import { rowIn, rowOut } from "../hooks/useSearchMotion";
+import { quotaLine } from "../utils/quota";
 
 interface ListCardProps {
     list: string[];
@@ -8,6 +9,12 @@ interface ListCardProps {
     onAdd: (text: string) => boolean;
     onRemove: (name: string) => void;
     onClear: () => void;
+    /** Searches the list as written (one of today's searches). */
+    onSearch: () => void;
+    /** The list is new: searching it would show something different. */
+    dirty: boolean;
+    /** Today's searches; undefined while loading. */
+    quota?: SearchQuota;
     names: IngredientName[];
     full: boolean;
     reduced: boolean;
@@ -16,7 +23,7 @@ interface ListCardProps {
 const MAX_SUGGESTIONS = 5;
 
 /** The "I have…" notepad: a numbered shopping-list card the cook writes their ingredients on. */
-export default function ListCard({ list, onAdd, onRemove, onClear, names, full, reduced }: ListCardProps) {
+export default function ListCard({ list, onAdd, onRemove, onClear, onSearch, dirty, quota, names, full, reduced }: ListCardProps) {
     const id = useId();
     const listboxId = `${id}-sugg`;
     const rowsRef = useRef<HTMLDivElement>(null);
@@ -37,6 +44,8 @@ export default function ListCard({ list, onAdd, onRemove, onClear, names, full, 
             .slice(0, MAX_SUGGESTIONS);
     }, [names, list, q]);
     const open = sugg.length > 0 && hi >= 0;
+    const outOfSearches = quota?.remaining === 0;
+    const canSearch = dirty && !outOfSearches;
 
     // Slide in a row the cook just wrote.
     const lastLen = useRef(list.length);
@@ -59,6 +68,8 @@ export default function ListCard({ list, onAdd, onRemove, onClear, names, full, 
             e.preventDefault();
             const pick = open ? sugg[hi] : undefined;
             if (pick || q) add(pick ? pick.name : draft);
+            // Enter on an empty line: the list is written, search it.
+            else if (canSearch) onSearch();
         } else if (e.key === ",") {
             e.preventDefault();
             if (q) add(draft);
@@ -168,6 +179,23 @@ export default function ListCard({ list, onAdd, onRemove, onClear, names, full, 
                         ))}
                     </div>
                 </div>
+            </div>
+
+            <div className="flex flex-col gap-2 pl-[66px] pr-[18px] pt-4">
+                <button
+                    type="button"
+                    data-magnet={canSearch ? "" : undefined}
+                    disabled={!canSearch}
+                    onClick={onSearch}
+                    className="cursor-pointer self-start rounded-pill border-none bg-primary px-[22px] py-3 font-body text-[15px] font-medium text-white outline-none transition-colors hover:bg-primary-hover focus-visible:shadow-focus disabled:cursor-not-allowed disabled:bg-[#d8ccbd] disabled:text-ink-muted"
+                >
+                    Search recipes →
+                </button>
+                {quota && (
+                    <span role="status" className={`text-[13px] ${outOfSearches ? "font-medium text-primary" : "text-ink-muted"}`}>
+                        {quotaLine(quota)}
+                    </span>
+                )}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2 pb-4 pl-[66px] pr-[18px] pt-3">

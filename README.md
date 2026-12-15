@@ -52,6 +52,7 @@ It also features a full-fledged **Admin Management Portal** for system moderatio
 ### Smart Ingredient-Based Search
 - **Pantry Tag Aggregator**: Dynamic multi-ingredient input tag system ("What ingredients do you have?").
 - **Zero-Waste Cooking**: Query and filter recipes that match available household ingredients.
+- **Daily Search Limits**: Build the list freely, then press Search. Each new ingredient set counts once a day (guests 3, Free 10, Basic 30, Pro 60, admins unlimited), resetting at midnight Cairo time. The list card shows what is left today.
 
 ### Social & Community Reviews
 - **5-Star Rating System**: Users can rate and submit detailed reviews for any recipe.
@@ -60,9 +61,9 @@ It also features a full-fledged **Admin Management Portal** for system moderatio
 
 ### Monetization & Multi-Tier Subscriptions
 - **Flexible Membership Tiers**:
-  - **Free**: Access to basic recipes, basic search (10/month), community ratings, supported by non-intrusive ads.
-  - **Basic ($9.99/mo)**: 50 searches/month, access to extended recipes, advanced filters, save up to 10 favorites, priority email support.
-  - **Pro ($19.99/mo)**: Unlimited searches, full access to premium recipes, unlimited ingredient search, save up to 20 favorites, completely ad-free, early access to new features.
+  - **Free**: Access to basic recipes, basic search (10 searches a day; 3 a day without an account), community ratings, supported by non-intrusive ads.
+  - **Basic ($9.99/mo)**: 30 searches a day, access to extended recipes, advanced filters, save up to 10 favorites, priority email support.
+  - **Pro ($19.99/mo)**: 60 searches a day, full access to premium recipes, save up to 20 favorites, completely ad-free, early access to new features.
 - **Stripe Checkout Integration**: Seamless payment processing redirecting to Stripe sessions with webhook-ready fulfillment.
 - **Premium Content Gatekeeper**: Automatically intercepts unauthorized non-premium requests to premium recipes with dedicated upgrade portals (`/upgrade`).
 

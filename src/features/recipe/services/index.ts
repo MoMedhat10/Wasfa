@@ -61,9 +61,9 @@ export const deleteComment = async (commentId: string) => {
 
 
 
-export const updateComment = async ({commentId , body}: {commentId: string , body: string}) => {
+export const updateComment = async ({commentId , body, rating}: {commentId: string , body: string, rating: number}) => {
     try {
-        const response = await api.put(`/comments/${commentId}` , { body })
+        const response = await api.put(`/comments/${commentId}` , { body, rating })
         return response.data
     }
     catch (err: unknown)

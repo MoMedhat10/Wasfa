@@ -1,6 +1,7 @@
 import { Recipe } from "@/common/types/Recipe";
 import Ingredients from "../ingredients/Ingredients";
 import Instructions from "../instructions/Instructions";
+import { maxServings } from "../../hooks/useServings";
 
 interface RecipeCardProps {
     recipe: Recipe;
@@ -9,10 +10,17 @@ interface RecipeCardProps {
     onToggleIngredient: (index: number) => void;
     onToggleStep: (index: number) => void;
     onResetSteps: () => void;
+    serves: number;
+    onServes: (serves: number) => void;
     reduced: boolean;
 }
 
-export default function RecipeCard({ recipe, got, done, onToggleIngredient, onToggleStep, onResetSteps, reduced }: RecipeCardProps) {
+const STEP =
+    "flex size-8 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-ink bg-transparent p-0 text-base leading-none text-ink transition-colors hover:bg-ink hover:text-canvas focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-ink print:hidden";
+
+export default function RecipeCard({ recipe, got, done, onToggleIngredient, onToggleStep, onResetSteps, serves, onServes, reduced }: RecipeCardProps) {
+    const original = recipe.servings;
+    const factor = original > 0 ? serves / original : 1;
     return (
         <article
             data-recipe-card=""
@@ -25,7 +33,20 @@ export default function RecipeCard({ recipe, got, done, onToggleIngredient, onTo
                         {recipe.name}
                     </h1>
                     <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 text-body text-ink-muted">
-                        <span>Serves {recipe.servings}</span>
+                        <span role="group" aria-label="Servings" className="flex items-center gap-2">
+                            <button type="button" aria-label="Fewer servings" disabled={serves <= 1} onClick={() => onServes(serves - 1)} className={STEP}>−</button>
+                            <span aria-live="polite" className="whitespace-nowrap">Serves {serves}</span>
+                            <button type="button" aria-label="More servings" disabled={serves >= maxServings(original)} onClick={() => onServes(serves + 1)} className={STEP}>+</button>
+                            {serves !== original && (
+                                <button
+                                    type="button"
+                                    onClick={() => onServes(original)}
+                                    className="cursor-pointer border-0 bg-transparent p-0 text-label text-primary underline hover:text-primary-hover print:hidden"
+                                >
+                                    Reset to {original}
+                                </button>
+                            )}
+                        </span>
                         <span aria-hidden className="text-line-strong">·</span>
                         <span>{recipe.cookTime} min</span>
                     </div>
@@ -41,7 +62,7 @@ export default function RecipeCard({ recipe, got, done, onToggleIngredient, onTo
             </div>
 
             <div className="flex flex-wrap">
-                <Ingredients ingredients={recipe.ingredients} got={got} onToggle={onToggleIngredient} />
+                <Ingredients ingredients={recipe.ingredients} got={got} onToggle={onToggleIngredient} factor={factor} originalServings={original} />
                 <Instructions steps={recipe.instructions} done={done} onToggle={onToggleStep} onReset={onResetSteps} reduced={reduced} />
             </div>
         </article>

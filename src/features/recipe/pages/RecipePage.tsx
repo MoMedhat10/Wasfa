@@ -10,6 +10,7 @@ import useMagnet from "@/common/hooks/useMagnet";
 import { useRecipe } from "../hooks/useRecipe";
 import { useToggleFavorite } from "../hooks/useToggleFavorite";
 import useRecipeProgress from "../hooks/useRecipeProgress";
+import useServings from "../hooks/useServings";
 import useRecipeMotion, { bump } from "../hooks/useRecipeMotion";
 import RecipeCard from "../components/recipeCard/RecipeCard";
 import NotesRail from "../components/notesRail/NotesRail";
@@ -35,6 +36,7 @@ export default function RecipePage() {
     const rootRef = useRef<HTMLElement>(null);
 
     const progress = useRecipeProgress(id, recipe?.ingredients.length ?? 0, recipe?.instructions.length ?? 0);
+    const servings = useServings(recipe?.servings);
     useMagnet(reduced);
     useRecipeMotion(rootRef, !!recipe, reduced);
 
@@ -90,6 +92,8 @@ export default function RecipePage() {
                     onToggleIngredient={progress.toggleGot}
                     onToggleStep={progress.toggleDone}
                     onResetSteps={progress.resetDone}
+                    serves={servings.serves}
+                    onServes={servings.setServes}
                     reduced={reduced}
                 />
                 <NotesRail

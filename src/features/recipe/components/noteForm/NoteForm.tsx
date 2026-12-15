@@ -7,13 +7,11 @@ import { useUpdateComment } from "../../hooks/useUpdateComment";
 interface NoteFormProps {
     recipeId: string;
     userId: string;
-    /** The note being edited; omit to write a new one. */
     editing?: Review;
     onSaved: () => void;
     onCancel: () => void;
 }
 
-/** Inline form in the notes rail: write a new note, or edit the text of one of yours. */
 export default function NoteForm({ recipeId, userId, editing, onSaved, onCancel }: NoteFormProps) {
     const [draft, setDraft] = useState(editing?.body ?? "");
     const [rating, setRating] = useState(editing?.rating ?? 0);
@@ -23,13 +21,13 @@ export default function NoteForm({ recipeId, userId, editing, onSaved, onCancel 
     const pending = adding || updating;
     const body = draft.trim();
     const incomplete = body.length < 2 || rating === 0;
-    const canSubmit = !incomplete && !pending && (!editing || body !== editing.body);
+    const canSubmit = !incomplete && !pending && (!editing || body !== editing.body || rating !== editing.rating);
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         if (!canSubmit) return;
         if (editing) {
-            EditComment({ commentId: editing.id, body }, { onSuccess: onSaved });
+            EditComment({ commentId: editing.id, body, rating }, { onSuccess: onSaved });
         } else {
             createComment({ recipeId, userId, body, rating }, { onSuccess: onSaved });
         }
@@ -39,7 +37,7 @@ export default function NoteForm({ recipeId, userId, editing, onSaved, onCancel 
         <form onSubmit={submit} className="flex flex-col gap-3 rounded-control border border-line bg-paper p-4">
             <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium text-ink">{editing ? "Edit your note" : "Write a note"}</span>
-                <AddRating rating={rating} setRating={setRating} disabled={!!editing} />
+                <AddRating rating={rating} setRating={setRating} disabled={pending} />
             </div>
             <textarea
                 autoFocus

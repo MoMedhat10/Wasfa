@@ -1,12 +1,14 @@
-import { splitQuantity } from "../../utils/quantity";
+import { scaleQuantity, splitQuantity } from "../../utils/quantity";
 
 interface IngredientsProps {
     ingredients: string[];
     got: Set<number>;
     onToggle: (index: number) => void;
+    factor: number;
+    originalServings: number;
 }
 
-export default function Ingredients({ ingredients, got, onToggle }: IngredientsProps) {
+export default function Ingredients({ ingredients, got, onToggle, factor, originalServings }: IngredientsProps) {
     const gotCount = ingredients.filter((_, i) => got.has(i)).length;
     const pct = ingredients.length ? (gotCount / ingredients.length) * 100 : 0;
 
@@ -16,6 +18,10 @@ export default function Ingredients({ ingredients, got, onToggle }: IngredientsP
                 <h2 className="m-0 whitespace-nowrap font-display text-2xl font-normal">You’ll need</h2>
                 <span className="text-label text-ink-muted">{gotCount} of {ingredients.length}</span>
             </div>
+            {factor !== 1 && (
+                // The steps are free text, so any amounts written in them stay as the recipe has them.
+                <p className="m-0 text-label text-ink-muted">Amounts in the steps are for {originalServings} servings.</p>
+            )}
             <div className="h-[3px] overflow-hidden rounded-[3px] bg-track" aria-hidden>
                 <div
                     className="h-full rounded-[3px] bg-sage transition-[width] duration-[400ms] ease-[cubic-bezier(.2,.8,.2,1)]"
@@ -25,7 +31,9 @@ export default function Ingredients({ ingredients, got, onToggle }: IngredientsP
             <ul className="m-0 flex list-none flex-col p-0">
                 {ingredients.map((line, i) => {
                     const on = got.has(i);
-                    const { quantity, name } = splitQuantity(line);
+                    const split = splitQuantity(line);
+                    const quantity = scaleQuantity(split.quantity, factor);
+                    const { name } = split;
                     return (
                         <li key={i}>
                             <button

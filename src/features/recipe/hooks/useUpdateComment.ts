@@ -12,7 +12,7 @@ export const useUpdateComment = (recipeId: string) => {
         onSuccess: () => {
             addToast({
                 title: "Success",
-                description: "Comment updated successfully",
+                description: "Note updated",
                 color: "success"
             })
             // Returned so the mutation stays pending until the updated note has arrived.

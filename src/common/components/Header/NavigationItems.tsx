@@ -1,6 +1,6 @@
 import { Link, NavLink } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
-import { BookOpen, Search, CreditCard, LogIn, UserPlus, User, Heart, LayoutDashboard, LogOut, Info } from "lucide-react";
+import { BookOpen, Search, CreditCard, LogIn, UserPlus, User, Heart, LayoutDashboard, LogOut, Info, ShoppingBasket } from "lucide-react";
 import { NavigationItemsProps } from "@/common/interfacess";
 import useAuthStore from "@/features/auth/store/auth";
 import { useLogout } from "@/common/hooks/useLogout";
@@ -29,6 +29,7 @@ export function useNavItems() {
         { name: "Search", path: "/search", icon: Search, show: true },
         { name: "Plans", path: "/plans", icon: CreditCard, show: !isAdmin },
         { name: "Favorites", path: "/favorites", icon: Heart, show: isLoggedIn && !isAdmin && plan !== "FREE" },
+        { name: "List", path: "/shopping-list", icon: ShoppingBasket, show: isLoggedIn && !isAdmin },
         { name: "About", path: "/#how-it-works", icon: Info, show: true },
     ].filter((i) => i.show);
 

@@ -62,7 +62,7 @@ export default function RecipeCard({ recipe, got, done, onToggleIngredient, onTo
             </div>
 
             <div className="flex flex-wrap">
-                <Ingredients ingredients={recipe.ingredients} got={got} onToggle={onToggleIngredient} factor={factor} originalServings={original} />
+                <Ingredients ingredients={recipe.ingredients} got={got} onToggle={onToggleIngredient} factor={factor} originalServings={original} recipeId={recipe.id} />
                 <Instructions steps={recipe.instructions} done={done} onToggle={onToggleStep} onReset={onResetSteps} reduced={reduced} />
             </div>
         </article>

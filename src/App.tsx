@@ -24,6 +24,7 @@ import SuccessPage from './features/plans/pages/SuccessPage';
 import CancelPage from './features/plans/pages/CancelPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 import FavoriteRecipesPage from './features/favoriteRecipes/pages/FavoriteRecipesPage';
+import ShoppingListPage from './features/shopping/pages/ShoppingListPage';
 import UpgradeToPremiumPage from './features/plans/pages/UpgradeToPremiumPage';
 import AdPopup from './features/ads/components/AdPopup';
 import NotFoundPage from './features/notFound/pages/NotFoundPage';
@@ -52,6 +53,7 @@ function App() {
           <Route path='profile' element={<ProtectedRoute userRoute><ProfilePage /></ProtectedRoute>} />
           <Route path='plans' element={decoded?.isAdmin ? <Navigate to="/" /> : <PlansPage />} />
           <Route path='favorites' element={<ProtectedRoute userRoute><FavoriteRecipesPage /></ProtectedRoute>} />
+          <Route path='shopping-list' element={<ProtectedRoute userRoute><ShoppingListPage /></ProtectedRoute>} />
           <Route path='success' element={<SuccessPage />} />
           <Route path='cancel' element={<CancelPage />} />
           <Route path='upgrade' element={<UpgradeToPremiumPage />} />

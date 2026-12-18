@@ -1,4 +1,6 @@
 import { scaleQuantity, splitQuantity } from "../../utils/quantity";
+import AddToListButton from "@/features/shopping/components/AddToListButton";
+import { fitItem } from "@/features/shopping/utils/listText";
 
 interface IngredientsProps {
     ingredients: string[];
@@ -6,10 +8,19 @@ interface IngredientsProps {
     onToggle: (index: number) => void;
     factor: number;
     originalServings: number;
+    /** The recipe the ingredients are for, so the shopping list can say where each came from. */
+    recipeId: string;
 }
 
-export default function Ingredients({ ingredients, got, onToggle, factor, originalServings }: IngredientsProps) {
+export default function Ingredients({ ingredients, got, onToggle, factor, originalServings, recipeId }: IngredientsProps) {
     const gotCount = ingredients.filter((_, i) => got.has(i)).length;
+    // What the cook hasn't ticked as "got", at the servings they're making.
+    const toBuy = ingredients
+        .filter((_, i) => !got.has(i))
+        .map(line => {
+            const { quantity, name } = splitQuantity(line);
+            return { ...fitItem(name, scaleQuantity(quantity, factor)), recipeId };
+        });
     const pct = ingredients.length ? (gotCount / ingredients.length) * 100 : 0;
 
     return (
@@ -65,6 +76,7 @@ export default function Ingredients({ ingredients, got, onToggle, factor, origin
                     );
                 })}
             </ul>
+            <AddToListButton items={toBuy} variant="recipe" />
         </section>
     );
 }

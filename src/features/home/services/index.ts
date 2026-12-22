@@ -17,7 +17,7 @@ const defaultParams: RecipeDefaults = {
     sortBy: "name",
     sortType: "asc",
     filterBy: "all",
-    limit: 6,
+    limit: 8,
     ingredients: [],
     page: 1,
     type: "free"

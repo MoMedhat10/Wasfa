@@ -10,29 +10,35 @@ import useMagnet from "@/common/hooks/useMagnet";
 import CheckoutShell from "../components/checkout/CheckoutShell";
 import RecipeThumb from "../components/checkout/RecipeThumb";
 import { pill, TEXT_LINK } from "../components/checkout/buttons";
-import { CARD_COPY, SEARCHES_PER_DAY } from "../data/plans";
+import { AGENT_MESSAGES_PER_DAY, CARD_COPY, SEARCHES_PER_DAY } from "../data/plans";
 import { PlanTitle, useSubscribe } from "../hooks/useSubscribe";
 import useCheckoutMotion from "../hooks/useCheckoutMotion";
 import { GateReason } from "../upgradePath";
+import { assistantEnabled } from "@/features/assistant/flag";
 
-/** Reasons other than a locked recipe; anything else in the URL reads as "recipe". */
-const OTHER_REASONS: GateReason[] = ["favorites", "searches"];
+/** Reasons other than a locked recipe; anything else in the URL reads as "recipe" ("assistant" too, while it's switched off). */
+const OTHER_REASONS: GateReason[] = ["favorites", "searches", ...(assistantEnabled ? (["assistant"] as const) : [])];
+
+/** The gates about a daily allowance: Basic members move up to Pro, and Pro members have nothing to open. */
+const DAILY_REASONS: GateReason[] = ["searches", "assistant"];
 
 const TITLES: Record<GateReason, string> = {
     recipe: "Members’ recipe",
     favorites: "Keep your favourites",
     searches: "Search more every day",
+    assistant: "Chat more every day",
 };
 
 const EYEBROWS: Record<GateReason, string> = {
     recipe: "Members’ recipe",
     favorites: "Recipe box",
     searches: "Daily searches",
+    assistant: "Daily messages",
 };
 
 /**
  * The premium gate. Says what was blocked (a members' recipe, the recipe box on Free,
- * or the day's searches) and offers the cheapest plan that opens it, straight to checkout.
+ * the day's searches or assistant messages) and offers the cheapest plan that opens it, straight to checkout.
  */
 export default function UpgradeToPremiumPage() {
     const navigate = useNavigate();
@@ -62,6 +68,7 @@ export default function UpgradeToPremiumPage() {
     const member = user?.subscription?.status === "active";
     if (reason === "favorites" && isLoggedIn && !userLoading && plan !== "FREE") return <Navigate to="/favorites" replace />;
     if (reason === "searches" && isLoggedIn && !userLoading && plan === "PRO") return <Navigate to="/search" replace />;
+    if (reason === "assistant" && isLoggedIn && !userLoading && plan === "PRO") return <Navigate to="/assistant" replace />;
     if (recipe && (!recipe.premium || (member && !recipe.locked))) return <Navigate to={`/recipe/${recipe.id}`} replace />;
 
     const goBack = () => {
@@ -71,8 +78,8 @@ export default function UpgradeToPremiumPage() {
     };
 
     const basic = `${CARD_COPY.BASIC.price}`;
-    // A Basic member out of searches moves up to Pro; everyone else starts with Basic.
-    const target: PlanTitle = reason === "searches" && plan === "BASIC" ? "Pro" : "Basic";
+    // A Basic member out of searches or messages moves up to Pro; everyone else starts with Basic.
+    const target: PlanTitle = DAILY_REASONS.includes(reason) && plan === "BASIC" ? "Pro" : "Basic";
     const busy = loading !== null;
     // Past-due or trialing plans hold a subscription that isn't active: subscribe() sends them to billing.
     const primaryLabel = busy
@@ -85,7 +92,9 @@ export default function UpgradeToPremiumPage() {
         ? "Keep the recipes you love."
         : reason === "searches"
             ? "Search more every day."
-            : recipe ? `${recipe.name} is for members.` : "This recipe is for members.";
+            : reason === "assistant"
+                ? "Chat more every day."
+                : recipe ? `${recipe.name} is for members.` : "This recipe is for members.";
 
     return (
         <CheckoutShell
@@ -107,7 +116,9 @@ export default function UpgradeToPremiumPage() {
                                     ? "Save recipes to your own box and find them in one place: up to 10 on Basic, 20 on Pro."
                                     : reason === "searches"
                                         ? `Basic gives you ${SEARCHES_PER_DAY.BASIC} ingredient searches a day, Pro ${SEARCHES_PER_DAY.PRO}. Searching the same list again is always free, and your count resets at midnight (Cairo time).`
-                                        : "Basic or Pro unlocks it, along with every other members’ recipe."}
+                                        : reason === "assistant"
+                                            ? `Basic gives you ${AGENT_MESSAGES_PER_DAY.BASIC} assistant messages a day, Pro ${AGENT_MESSAGES_PER_DAY.PRO}. Approving or rejecting a change is always free, and your count resets at midnight (Cairo time).`
+                                            : "Basic or Pro unlocks it, along with every other members’ recipe."}
                             </p>
                             {reason === "recipe" && recipe && recipe.ingredients.length > 0 && (
                                 <IngredientPeek ingredients={recipe.ingredients} />
@@ -116,7 +127,9 @@ export default function UpgradeToPremiumPage() {
                         {reason === "favorites" ? (
                             <EmptySlots />
                         ) : reason === "searches" ? (
-                            <DailyTally />
+                            <DailyTally perDay={SEARCHES_PER_DAY} />
+                        ) : reason === "assistant" ? (
+                            <DailyTally perDay={AGENT_MESSAGES_PER_DAY} />
                         ) : (
                             <RecipeThumb name={recipe?.name ?? "Members’ recipe"} image={recipe?.image?.url} badge="Members" tilt={-2} />
                         )}
@@ -174,15 +187,15 @@ function EmptySlots() {
     );
 }
 
-/** Searches a day on each plan, as tally marks on a card: what upgrading adds. */
-function DailyTally() {
-    const rows: [string, number][] = [["Free", SEARCHES_PER_DAY.FREE], ["Basic", SEARCHES_PER_DAY.BASIC], ["Pro", SEARCHES_PER_DAY.PRO]];
+/** A daily allowance on each plan (searches or assistant messages), as bars on a card: what upgrading adds. */
+function DailyTally({ perDay }: { perDay: Record<"FREE" | "BASIC" | "PRO", number> }) {
+    const rows: [string, number][] = [["Free", perDay.FREE], ["Basic", perDay.BASIC], ["Pro", perDay.PRO]];
     return (
         <div data-in="" aria-hidden className="mx-auto flex w-[min(220px,100%)] shrink-0 flex-col gap-2.5 rounded-[4px] border-[1.5px] border-ink bg-paper p-3.5">
             {rows.map(([label, n]) => (
                 <div key={label} className="flex flex-col gap-1">
                     <span className="flex justify-between text-xs text-ink-muted"><span>{label}</span><span>{n} / day</span></span>
-                    <span className="h-2 rounded-[2px] bg-primary" style={{ width: `${(n / SEARCHES_PER_DAY.PRO) * 100}%` }} />
+                    <span className="h-2 rounded-[2px] bg-primary" style={{ width: `${(n / perDay.PRO) * 100}%` }} />
                 </div>
             ))}
         </div>

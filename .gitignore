@@ -30,3 +30,5 @@ DEPLOY.md
 pnpm-lock.yaml
 yarn.lock
 bun.lockb
+# Local design / integration notes
+docs

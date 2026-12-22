@@ -12,7 +12,7 @@ export default function FilterComponent() {
     const [sortBy, setSortBy] = useState<sortByType>("name");
     const [sortOrder, setSortOrder] = useState<sortType>("asc");
     const [filterBy, setFilterBy] = useState<filterType>("all");
-    const [itemsPerPage, setItemsPerPage] = useState<limit>(6);
+    const [itemsPerPage, setItemsPerPage] = useState<limit>(8);
     const [searchParams, setSearchParams] = useSearchParams();
 
 

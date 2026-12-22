@@ -8,6 +8,8 @@ interface ImportMetaEnv {
     readonly VITE_SUPPORT_EMAIL: string;
     /** OAuth Web client ID for "Sign in with Google". Empty: the Google button is hidden. */
     readonly VITE_GOOGLE_CLIENT_ID?: string;
+    /** "true" shows the AI assistant (page, nav link, floating button). Anything else hides it. */
+    readonly VITE_ASSISTANT_ENABLED?: string;
 }
 
 interface ImportMeta {

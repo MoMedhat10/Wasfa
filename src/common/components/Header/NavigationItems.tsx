@@ -1,12 +1,13 @@
 import { Link, NavLink } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
-import { BookOpen, Search, CreditCard, LogIn, UserPlus, User, Heart, LayoutDashboard, LogOut, Info, ShoppingBasket } from "lucide-react";
+import { BookOpen, Search, CreditCard, LogIn, UserPlus, User, Heart, LayoutDashboard, LogOut, Info, ShoppingBasket, Sparkles } from "lucide-react";
 import { NavigationItemsProps } from "@/common/interfacess";
 import useAuthStore from "@/features/auth/store/auth";
 import { useLogout } from "@/common/hooks/useLogout";
 import { JwtPayload } from "@/common/types/Jwt";
 import { useFetchUser } from "@/features/profile/hooks/useFetchUser";
 import { getUserPlan } from "@/features/admin/users/utils";
+import { assistantEnabled } from "@/features/assistant/flag";
 import type { LucideIcon } from "lucide-react";
 
 export interface NavEntry {
@@ -27,6 +28,7 @@ export function useNavItems() {
     const main: NavEntry[] = [
         { name: "Recipes", path: "/", icon: BookOpen, show: true },
         { name: "Search", path: "/search", icon: Search, show: true },
+        { name: "Assistant", path: "/assistant", icon: Sparkles, show: assistantEnabled },
         { name: "Plans", path: "/plans", icon: CreditCard, show: !isAdmin },
         { name: "Favorites", path: "/favorites", icon: Heart, show: isLoggedIn && !isAdmin && plan !== "FREE" },
         { name: "List", path: "/shopping-list", icon: ShoppingBasket, show: isLoggedIn && !isAdmin },

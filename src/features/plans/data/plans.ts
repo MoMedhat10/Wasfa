@@ -1,4 +1,5 @@
 import { PlanKey } from "@/features/profile/constants";
+import { assistantEnabled } from "@/features/assistant/flag";
 
 export const ORDER: PlanKey[] = ["FREE", "BASIC", "PRO"];
 
@@ -23,13 +24,24 @@ export const CARD_COPY: Record<PlanKey, PlanCardCopy> = {
 /** Ingredient searches a day on each plan (the server enforces them; they reset at midnight Cairo time). */
 export const SEARCHES_PER_DAY: Record<PlanKey | "GUEST", number> = { GUEST: 3, FREE: 10, BASIC: 30, PRO: 60 };
 
+/** Assistant messages a day on each plan. A copy of the backend's AGENT_MESSAGE_LIMITS (billing/plans.ts): keep in step. */
+export const AGENT_MESSAGES_PER_DAY: Record<PlanKey, number> = { FREE: 20, BASIC: 100, PRO: 300 };
+
 export type CompareRow = [label: string, free: string, basic: string, pro: string];
+
+const perDay = (n: number) => `${n} / day`;
+
+/** Shown only while the assistant is switched on (FD-051). */
+const ASSISTANT_ROWS: CompareRow[] = assistantEnabled
+    ? [["Assistant messages", perDay(AGENT_MESSAGES_PER_DAY.FREE), perDay(AGENT_MESSAGES_PER_DAY.BASIC), perDay(AGENT_MESSAGES_PER_DAY.PRO)]]
+    : [];
 
 export const COMPARE_GROUPS: { group: string; rows: CompareRow[] }[] = [
     {
         group: "Cooking",
         rows: [
             ["Ingredient searches", "10 / day", "30 / day", "60 / day"],
+            ...ASSISTANT_ROWS,
             ["Premium recipes", "—", "More", "All"],
             ["Recipe filters", "Basic", "Advanced", "All advanced"],
             ["Ratings & community", "✓", "✓", "✓"],

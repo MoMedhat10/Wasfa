@@ -10,6 +10,13 @@ export function apiStatus(err: unknown): number | undefined {
     return err instanceof AxiosError ? err.response?.status : undefined;
 }
 
+/** The `code` a Wasfa API error carries ("AGENT_LIMIT", "SEARCH_LIMIT", …), or undefined. */
+export function apiErrorCode(err: unknown): string | undefined {
+    if (!(err instanceof AxiosError)) return undefined;
+    const code = (err.response?.data as { code?: unknown } | undefined)?.code;
+    return typeof code === "string" ? code : undefined;
+}
+
 /** Best human-readable message from a Wasfa API error. */
 export function apiMessage(err: unknown, fallback = "Something went wrong. Please try again."): string {
     if (!(err instanceof AxiosError)) return fallback;

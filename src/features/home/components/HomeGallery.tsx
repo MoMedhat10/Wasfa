@@ -32,7 +32,7 @@ const SORTS: { value: sortByType; label: string; order: sortType }[] = [
     { value: "servings", label: "Servings", order: "asc" },
 ];
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 8;
 
 export default function HomeGallery({ isPremium, type, reduced }: HomeGalleryProps) {
     const [searchParams, setSearchParams] = useSearchParams();

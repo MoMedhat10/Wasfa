@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { HeroUIProvider } from '@heroui/react'
 import { ToastProvider } from "@heroui/toast";
 import { Navigate, Route, Routes } from "react-router-dom"
@@ -7,6 +8,7 @@ import Login from "./features/auth/pages/Login";
 import EmailConfirmation from "./features/auth/pages/EmailConfirmation";
 import ForgotPassword from "./features/auth/pages/ForgotPassword";
 import MainLayout from "./common/layout/MainLayout";
+import ChatLayout from './common/layout/ChatLayout';
 import Home from "./features/home/pages/index"
 import ResetPassword from './features/auth/pages/ResetPassword';
 import AuthLayout from './features/auth/layout/AuthLayout';
@@ -29,8 +31,14 @@ import UpgradeToPremiumPage from './features/plans/pages/UpgradeToPremiumPage';
 import AdPopup from './features/ads/components/AdPopup';
 import NotFoundPage from './features/notFound/pages/NotFoundPage';
 import BannedPage from './features/ban/pages/BannedPage';
+import { assistantEnabled } from './features/assistant/flag';
+import AssistantWidget from './features/assistant/components/AssistantWidget';
 import { jwtDecode } from 'jwt-decode';
 import { JwtPayload } from '@/common/types/Jwt';
+
+// Loaded on demand: the Markdown renderer shouldn't weigh on the other pages (FD-023).
+// Behind the switch, so a build with the assistant off doesn't even emit its chunk (FD-051).
+const AssistantPage = assistantEnabled ? lazy(() => import('./features/assistant/pages/AssistantPage')) : null;
 
 
 
@@ -40,7 +48,7 @@ function App() {
   const decoded = accessToken ? jwtDecode<JwtPayload>(accessToken) : null;
 
   return (
-    <HeroUIProvider>
+    <HeroUIProvider reducedMotion="user">
       <ToastProvider />
 
       <Routes>
@@ -60,6 +68,13 @@ function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
 
+        {/* Off (VITE_ASSISTANT_ENABLED): /assistant falls through to the 404 page (FD-051). */}
+        {AssistantPage && (
+          <Route element={<ChatLayout />}>
+            <Route path='assistant/:sessionId?' element={<AssistantPage />} />
+          </Route>
+        )}
+
         <Route path='/admin' element={<AdminLayout />}>
           <Route index element={<ProtectedRoute adminRoute><OverviewPage /></ProtectedRoute>} />
           <Route path='users' element={<ProtectedRoute adminRoute><UsersPage /></ProtectedRoute>} />
@@ -78,6 +93,8 @@ function App() {
       </Routes>
       
       <AdPopup />
+      {/* The floating assistant: its own allowlist of pages, and nothing when the switch is off (FD-042, FD-051). */}
+      {assistantEnabled && <AssistantWidget />}
     </HeroUIProvider>
   );
 }

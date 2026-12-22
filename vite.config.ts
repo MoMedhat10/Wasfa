@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tsconfigPaths from "vite-tsconfig-paths";
@@ -12,5 +13,9 @@ export default defineConfig({
     proxy: {
       "/api": "http://localhost:3000",
     },
+  },
+  // Vitest: Node by default; component tests opt into jsdom per file (FD-049).
+  test: {
+    setupFiles: ["./src/test/setup.ts"],
   },
 });

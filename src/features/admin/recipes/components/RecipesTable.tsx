@@ -24,7 +24,7 @@ const RecipesTable = ({ search, type, sort, onOpen }: IRecipesTable) => {
     const [selectedId , setSelectedId] = useState<string | null>(null);
     const [selectedRecipe , setSelectedRecipe] = useState<Recipe | null>(null);
     
-    const { data, isError, isLoading, refetch } = useRecipes({ page , limit: 6, search, type, sortType: sort , sortBy:"name"});
+    const { data, isError, isLoading, refetch } = useRecipes({ page , limit: 8, search, type, sortType: sort , sortBy:"name"});
     
     
     const { isOpen:isDeleteOpen, onOpen:onDeleteOpen, onOpenChange:onDeleteOpenChange } = useDisclosure();

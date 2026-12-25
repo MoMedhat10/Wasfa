@@ -2,6 +2,7 @@ import { HeroUIProvider } from '@heroui/react'
 import { ToastProvider } from "@heroui/toast";
 import { Navigate, Route, Routes } from "react-router-dom"
 
+import ErrorBoundary from '@/common/components/ErrorBoundary';
 import MainLayout from "./common/layout/MainLayout";
 import ChatLayout from './common/layout/ChatLayout';
 import Home from "./features/home/pages/index"
@@ -94,9 +95,16 @@ function App() {
         </Route>
       </Routes>
       
-      <AdPopup />
+      {/* Extras: if one breaks it disappears, and the page stays. */}
+      <ErrorBoundary fallback={() => null}>
+        <AdPopup />
+      </ErrorBoundary>
       {/* The floating assistant: its own allowlist of pages, and nothing when the switch is off (FD-042, FD-051). */}
-      {assistantEnabled && <AssistantWidget />}
+      {assistantEnabled && (
+        <ErrorBoundary fallback={() => null}>
+          <AssistantWidget />
+        </ErrorBoundary>
+      )}
     </HeroUIProvider>
   );
 }

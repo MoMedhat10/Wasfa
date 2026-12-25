@@ -1,5 +1,10 @@
 import { ComponentType, lazy } from "react";
 
+/** A page's code couldn't be downloaded, as opposed to the page crashing. */
+export class PageLoadError extends Error {
+    name = "PageLoadError";
+}
+
 const RELOADED = "wasfa:page-reload";
 
 /** True the first time only, until a page loads again. False when we can't remember it: better an error than a reload loop. */
@@ -31,7 +36,9 @@ export async function loadPage<T>(load: () => Promise<T>, reload = () => window.
         forgetReload();
         return page;
     } catch (err) {
-        if (!navigator.onLine || !firstTry()) throw err;
+        if (!navigator.onLine || !firstTry()) {
+            throw new PageLoadError(err instanceof Error ? err.message : "Page code failed to load");
+        }
         reload();
         return new Promise<T>(() => {}); // Keep the loading state until the reload takes over.
     }

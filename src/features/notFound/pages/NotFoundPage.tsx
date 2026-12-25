@@ -3,6 +3,7 @@ import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import useReducedMotion from "@/common/hooks/useReducedMotion";
 import { useNavItems } from "@/common/components/Header/NavigationItems";
+import Notepad, { NOTEPAD_LINE, NOTEPAD_LINK, NotepadLinkContent } from "@/common/components/Notepad";
 import useNotFoundMotion from "../hooks/useNotFoundMotion";
 
 /** Friendlier labels for the header's nav entries, as places to go instead. */
@@ -45,21 +46,25 @@ export default function NotFoundPage() {
             aria-labelledby={`${id}-title`}
             className="flex min-h-[72vh] items-center justify-center px-[clamp(16px,4vw,56px)] py-[clamp(40px,6vw,88px)] text-ink"
         >
-            <div
-                data-notepad=""
-                className="relative flex w-full max-w-[480px] flex-col rounded-[4px] border-[1.5px] border-ink bg-paper shadow-[6px_6px_0_var(--color-ink)]"
-                style={{ transform: "rotate(-0.8deg)" }}
+            <Notepad
+                title="Page not found."
+                titleId={`${id}-title`}
+                tag="404"
+                footer={
+                    <>
+                        <span className="text-[13px] text-ink-muted">That page isn’t on Wasfa.</span>
+                        {canGoBack && (
+                            <button
+                                type="button"
+                                onClick={() => navigate(-1)}
+                                className="cursor-pointer whitespace-nowrap rounded-control border-none bg-transparent px-0 py-1.5 font-body text-[13px] text-primary underline outline-none focus-visible:shadow-focus"
+                            >
+                                ← Go back
+                            </button>
+                        )}
+                    </>
+                }
             >
-                {/* The red margin line of a notepad. */}
-                <span aria-hidden="true" className="absolute bottom-0 left-[54px] top-0 w-[1.5px] bg-[#e8b4a4]" />
-
-                <div className="flex items-baseline justify-between gap-3 border-b-[1.5px] border-ink pb-3 pl-[66px] pr-5 pt-[22px]">
-                    <h1 id={`${id}-title`} className="m-0 font-display text-[clamp(28px,3.4vw,34px)] font-normal leading-none">
-                        Page not found.
-                    </h1>
-                    <span className="whitespace-nowrap text-eyebrow font-medium uppercase tracking-[.14em] text-ink-muted">404</span>
-                </div>
-
                 <ol className="m-0 flex list-none flex-col p-0">
                     <li data-row="" className="flex min-h-12 items-center gap-3.5 border-b border-[#e4d9ca] py-2 pl-[18px] pr-4">
                         <span className="sr-only">Not found: {missing}</span>
@@ -83,33 +88,15 @@ export default function NotFoundPage() {
                 <nav aria-label="Pages to try">
                     <ol start={2} className="m-0 flex list-none flex-col p-0">
                         {rows.map((entry, i) => (
-                            <li key={entry.path} data-row="" className="border-b border-[#e4d9ca]">
-                                <Link
-                                    to={entry.path}
-                                    className="group flex h-12 items-center gap-3.5 pl-[18px] pr-4 text-ink no-underline outline-none transition-colors hover:text-primary focus-visible:bg-[#f8eedc]"
-                                >
-                                    <span aria-hidden="true" className="w-7 flex-none text-right font-display text-lg text-primary">{i + 2}.</span>
-                                    <span className="min-w-0 flex-1 truncate text-lg">{ROW_LABEL[entry.name] ?? entry.name}</span>
-                                    <span aria-hidden="true" className="flex-none text-lg transition-transform duration-200 group-hover:translate-x-1">→</span>
+                            <li key={entry.path} data-row="" className={NOTEPAD_LINE}>
+                                <Link to={entry.path} className={NOTEPAD_LINK}>
+                                    <NotepadLinkContent number={i + 2}>{ROW_LABEL[entry.name] ?? entry.name}</NotepadLinkContent>
                                 </Link>
                             </li>
                         ))}
                     </ol>
                 </nav>
-
-                <div className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2 pb-4 pl-[66px] pr-[18px] pt-3">
-                    <span className="text-[13px] text-ink-muted">That page isn’t on Wasfa.</span>
-                    {canGoBack && (
-                        <button
-                            type="button"
-                            onClick={() => navigate(-1)}
-                            className="cursor-pointer whitespace-nowrap rounded-control border-none bg-transparent px-0 py-1.5 font-body text-[13px] text-primary underline outline-none focus-visible:shadow-focus"
-                        >
-                            ← Go back
-                        </button>
-                    )}
-                </div>
-            </div>
+            </Notepad>
         </main>
     );
 }

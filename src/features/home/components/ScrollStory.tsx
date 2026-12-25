@@ -49,19 +49,37 @@ export default function ScrollStory({ reduced, cta, onBrowse }: ScrollStoryProps
         let disposed = false;
         let filled = -1, simmer = -1, hopped = false;
 
-        // three.js is loaded on demand so it stays out of the main bundle.
-        import("@/common/three/bowlScene").then(({ createBowlScene }) => {
-            if (disposed) return;
-            try {
-                // Below 768px the fan cards are hidden, so lift the bowl into the middle of the panel.
-                const rootY = window.matchMedia("(min-width: 768px)").matches ? -0.35 : 0.55;
-                bowl = createBowlScene(stage, () => reducedRef.current, { rootY, getSpin: () => progress.current });
-                if (filled >= 0) bowl.sync({ filled, simmer: simmer as 0 | 1, order: FILL_ORDER });
-            } catch (err) {
-                // No WebGL: the stage stays a plain sand panel with the fan cards.
-                console.warn("Home bowl unavailable:", err);
-            }
+        // three.js is big, and many visitors never leave the hero: it's downloaded on the first scroll, or once the stage is
+        // in view. Not "when near": the stage starts just below the fold, so any margin would load it straight away.
+        const loadBowl = () => {
+            stopWaiting();
+            import("@/common/three/bowlScene")
+                .then(({ createBowlScene }) => {
+                    if (disposed) return;
+                    // Below 768px the fan cards are hidden, so lift the bowl into the middle of the panel.
+                    const rootY = window.matchMedia("(min-width: 768px)").matches ? -0.35 : 0.55;
+                    bowl = createBowlScene(stage, () => reducedRef.current, { rootY, getSpin: () => progress.current });
+                    // Catch up with wherever the visitor has scrolled to.
+                    if (filled >= 0) bowl.sync({ filled, simmer: simmer as 0 | 1, order: FILL_ORDER });
+                })
+                .catch((err) => {
+                    // No WebGL, or the download failed: the stage stays a plain sand panel with the fan cards.
+                    console.warn("Home bowl unavailable:", err);
+                });
+        };
+        // Arriving from a scrolled page can fire a scroll event back to the top; that isn't the visitor scrolling.
+        const onScroll = () => {
+            if (window.scrollY > 0) loadBowl();
+        };
+        const inView = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) loadBowl();
         });
+        const stopWaiting = () => {
+            window.removeEventListener("scroll", onScroll);
+            inView.disconnect();
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
+        inView.observe(stage);
 
         let hopTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -106,6 +124,7 @@ export default function ScrollStory({ reduced, cta, onBrowse }: ScrollStoryProps
 
         return () => {
             disposed = true;
+            stopWaiting();
             clearTimeout(hopTimer);
             ctx.revert();
             bowl?.dispose();

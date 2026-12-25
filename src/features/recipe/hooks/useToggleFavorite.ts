@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toggleFavorite as toggleFavoriteService } from "../services";
-import { addToast } from "@heroui/react";
+import { addToast } from "@/common/lib/toast";
 
 
 export const useToggleFavorite = (recipeId: string , userId: string) => {

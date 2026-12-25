@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { addToast } from "@heroui/react";
+import { addToast } from "@/common/lib/toast";
 import useAgentQuota from "../hooks/useAgentQuota";
 import useDecideAction from "../hooks/useDecideAction";
 import useSendMessage from "../hooks/useSendMessage";

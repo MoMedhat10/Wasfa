@@ -1,4 +1,4 @@
-import { addToast } from "@heroui/react";
+import { addToast } from "@/common/lib/toast";
 
 interface ShareButtonProps {
     title: string;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { addToast } from "@heroui/react";
+import { addToast } from "@/common/lib/toast";
 import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import useMediaQuery from "@/common/hooks/useMediaQuery";
 import AssistantHeader from "../components/AssistantHeader";

@@ -1,44 +1,46 @@
-import { lazy } from 'react';
 import { HeroUIProvider } from '@heroui/react'
 import { ToastProvider } from "@heroui/toast";
 import { Navigate, Route, Routes } from "react-router-dom"
 
-import SignUp from "./features/auth/pages/SignUp";
-import Login from "./features/auth/pages/Login";
-import EmailConfirmation from "./features/auth/pages/EmailConfirmation";
-import ForgotPassword from "./features/auth/pages/ForgotPassword";
 import MainLayout from "./common/layout/MainLayout";
 import ChatLayout from './common/layout/ChatLayout';
 import Home from "./features/home/pages/index"
-import ResetPassword from './features/auth/pages/ResetPassword';
 import AuthLayout from './features/auth/layout/AuthLayout';
-import RecipePage from './features/recipe/pages/RecipePage';
 import useAuthStore from './features/auth/store/auth';
-import SearchPage from './features/search/pages/SearchPage';
-import ProfilePage from './features/profile/pages/ProfilePage';
-import PlansPage from './features/plans/pages/PlansPage';
 import AdminLayout from './common/layout/AdminLayout';
-import OverviewPage from './features/admin/overview/pages/OverviewPage';
-import UsersPage from './features/admin/users/pages/UsersPage';
-import RecipesPage from './features/admin/recipes/pages/RecipesPage';
-import ReviewsPage from './features/admin/reviews/pages/ReviewsPage';
-import SuccessPage from './features/plans/pages/SuccessPage';
-import CancelPage from './features/plans/pages/CancelPage';
 import ProtectedRoute from './routes/ProtectedRoute';
-import FavoriteRecipesPage from './features/favoriteRecipes/pages/FavoriteRecipesPage';
-import ShoppingListPage from './features/shopping/pages/ShoppingListPage';
-import UpgradeToPremiumPage from './features/plans/pages/UpgradeToPremiumPage';
 import AdPopup from './features/ads/components/AdPopup';
-import NotFoundPage from './features/notFound/pages/NotFoundPage';
-import BannedPage from './features/ban/pages/BannedPage';
 import { assistantEnabled } from './features/assistant/flag';
 import AssistantWidget from './features/assistant/components/AssistantWidget';
 import { jwtDecode } from 'jwt-decode';
 import { JwtPayload } from '@/common/types/Jwt';
+import { lazyPage } from '@/common/lib/lazyPage';
 
-// Loaded on demand: the Markdown renderer shouldn't weigh on the other pages (FD-023).
+
+const SignUp = lazyPage(() => import('./features/auth/pages/SignUp'));
+const Login = lazyPage(() => import('./features/auth/pages/Login'));
+const EmailConfirmation = lazyPage(() => import('./features/auth/pages/EmailConfirmation'));
+const ForgotPassword = lazyPage(() => import('./features/auth/pages/ForgotPassword'));
+const ResetPassword = lazyPage(() => import('./features/auth/pages/ResetPassword'));
+const RecipePage = lazyPage(() => import('./features/recipe/pages/RecipePage'));
+const SearchPage = lazyPage(() => import('./features/search/pages/SearchPage'));
+const ProfilePage = lazyPage(() => import('./features/profile/pages/ProfilePage'));
+const PlansPage = lazyPage(() => import('./features/plans/pages/PlansPage'));
+const OverviewPage = lazyPage(() => import('./features/admin/overview/pages/OverviewPage'));
+const UsersPage = lazyPage(() => import('./features/admin/users/pages/UsersPage'));
+const RecipesPage = lazyPage(() => import('./features/admin/recipes/pages/RecipesPage'));
+const ReviewsPage = lazyPage(() => import('./features/admin/reviews/pages/ReviewsPage'));
+const SuccessPage = lazyPage(() => import('./features/plans/pages/SuccessPage'));
+const CancelPage = lazyPage(() => import('./features/plans/pages/CancelPage'));
+const FavoriteRecipesPage = lazyPage(() => import('./features/favoriteRecipes/pages/FavoriteRecipesPage'));
+const ShoppingListPage = lazyPage(() => import('./features/shopping/pages/ShoppingListPage'));
+const UpgradeToPremiumPage = lazyPage(() => import('./features/plans/pages/UpgradeToPremiumPage'));
+const NotFoundPage = lazyPage(() => import('./features/notFound/pages/NotFoundPage'));
+const BannedPage = lazyPage(() => import('./features/ban/pages/BannedPage'));
+
+// The Markdown renderer shouldn't weigh on the other pages (FD-023).
 // Behind the switch, so a build with the assistant off doesn't even emit its chunk (FD-051).
-const AssistantPage = assistantEnabled ? lazy(() => import('./features/assistant/pages/AssistantPage')) : null;
+const AssistantPage = assistantEnabled ? lazyPage(() => import('./features/assistant/pages/AssistantPage')) : null;
 
 
 
@@ -49,7 +51,7 @@ function App() {
 
   return (
     <HeroUIProvider reducedMotion="user">
-      <ToastProvider />
+      <ToastProvider placement="bottom-center" toastOffset={80} />
 
       <Routes>
 

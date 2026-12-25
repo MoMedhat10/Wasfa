@@ -1,7 +1,7 @@
 import useAuthStore from "@/features/auth/store/auth";
 import { useState } from "react";
 import api from "../api";
-import { addToast } from "@heroui/react";
+import { addToast } from "@/common/lib/toast";
 import { AxiosError } from "axios";
 import { useNavigate } from "react-router-dom";
 

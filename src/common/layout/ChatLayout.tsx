@@ -1,5 +1,5 @@
-import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
+import PageBoundary from "@/common/components/PageBoundary";
 import AssistantPageSkeleton from "@/features/assistant/components/AssistantPageSkeleton";
 
 /**
@@ -9,9 +9,9 @@ import AssistantPageSkeleton from "@/features/assistant/components/AssistantPage
 export default function ChatLayout() {
     return (
         <div className="flex h-dvh flex-col overflow-hidden">
-            <Suspense fallback={<AssistantPageSkeleton />}>
+            <PageBoundary fallback={<AssistantPageSkeleton />}>
                 <Outlet />
-            </Suspense>
+            </PageBoundary>
         </div>
     );
 }

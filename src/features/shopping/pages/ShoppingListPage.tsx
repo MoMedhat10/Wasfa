@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { addToast } from "@heroui/react";
+import { addToast } from "@/common/lib/toast";
 import useDocumentMeta from "@/common/hooks/useDocumentMeta";
 import useReducedMotion from "@/common/hooks/useReducedMotion";
 import { CONTAINER, pageBackground } from "@/features/profile/components/Backdrops";

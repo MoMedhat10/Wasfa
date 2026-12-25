@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
-import { addToast } from "@heroui/react";
+import { addToast } from "@/common/lib/toast";
 import api from "@/common/api";
 import { PlanKey } from "@/features/profile/constants";
 

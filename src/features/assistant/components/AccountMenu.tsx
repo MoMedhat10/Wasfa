@@ -2,9 +2,10 @@ import { useNavigate } from "react-router-dom";
 import { Dropdown, DropdownItem, DropdownMenu, DropdownSection, DropdownTrigger } from "@heroui/react";
 import { CircleUserRound, LogOut, UserRound } from "lucide-react";
 import { NavEntry, useNavItems } from "@/common/components/Header/NavigationItems";
+import { MENU, MENU_ITEM, MENU_ITEM_DANGER, MENU_SECTION, MenuIcon } from "@/common/components/menu/menuStyles";
 
 const item = (entry: NavEntry) => (
-    <DropdownItem key={entry.name} startContent={<entry.icon size={16} aria-hidden />}>
+    <DropdownItem key={entry.name} classNames={MENU_ITEM} startContent={<MenuIcon icon={entry.icon} />}>
         {entry.name}
     </DropdownItem>
 );
@@ -24,14 +25,14 @@ export default function AccountMenu() {
     const accountItems = people.map(item);
     if (isLoggedIn) {
         accountItems.push(
-            <DropdownItem key="logout" color="danger" className="text-danger" startContent={<LogOut size={16} aria-hidden />}>
+            <DropdownItem key="logout" color="danger" classNames={MENU_ITEM_DANGER} startContent={<MenuIcon icon={LogOut} danger />}>
                 {loggingOut ? "Signing out…" : "Log out"}
             </DropdownItem>,
         );
     }
 
     return (
-        <Dropdown placement="bottom-end">
+        <Dropdown placement="bottom-end" classNames={MENU}>
             <DropdownTrigger>
                 <button
                     type="button"
@@ -53,10 +54,10 @@ export default function AccountMenu() {
                     }
                 }}
             >
-                <DropdownSection key="site" title="Wasfa" showDivider>
+                <DropdownSection key="site" title="Wasfa" showDivider classNames={MENU_SECTION}>
                     {site.map(item)}
                 </DropdownSection>
-                <DropdownSection key="account" title="Account">
+                <DropdownSection key="account" title="Account" classNames={MENU_SECTION}>
                     {accountItems}
                 </DropdownSection>
             </DropdownMenu>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { addToast } from "@heroui/react";
+import { addToast } from "@/common/lib/toast";
 import { isAxiosError } from "axios";
 import { jwtDecode } from "jwt-decode";
 import api from "@/common/api";

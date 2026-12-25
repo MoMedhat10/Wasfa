@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import AdminSidebar from './components/AdminSidebar';
+import PageBoundary from '../components/PageBoundary';
 
 const AdminLayout = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -38,7 +39,9 @@ const AdminLayout = () => {
                 </header>
 
                 <main className="flex-1 overflow-y-auto p-4 lg:p-8">
-                    <Outlet />
+                    <PageBoundary>
+                        <Outlet />
+                    </PageBoundary>
                 </main>
             </div>
         </div>

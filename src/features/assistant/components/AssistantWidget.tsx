@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { addToast } from "@heroui/react";
+import { addToast } from "@/common/lib/toast";
 import useMediaQuery from "@/common/hooks/useMediaQuery";
 import { assistantEnabled } from "../flag";
 import { useAssistantViewer } from "../hooks/keys";

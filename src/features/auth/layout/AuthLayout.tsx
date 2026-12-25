@@ -2,6 +2,7 @@ import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from "reac
 import { Link, Outlet } from "react-router-dom";
 import gsap from "gsap";
 import { GoogleOAuthProvider } from "@react-oauth/google";
+import PageBoundary from "@/common/components/PageBoundary";
 import WasfaLogo from "@/common/components/WasfaLogo";
 import useReducedMotion from "@/common/hooks/useReducedMotion";
 import useMediaQuery from "@/common/hooks/useMediaQuery";
@@ -53,10 +54,14 @@ export default function AuthLayout() {
                             {/* Google's script only loads on the auth pages, and only when a client ID is set. */}
                             {GOOGLE_CLIENT_ID ? (
                                 <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID} locale="en">
-                                    <Outlet />
+                                    <PageBoundary>
+                                        <Outlet />
+                                    </PageBoundary>
                                 </GoogleOAuthProvider>
                             ) : (
-                                <Outlet />
+                                <PageBoundary>
+                                    <Outlet />
+                                </PageBoundary>
                             )}
                         </main>
 

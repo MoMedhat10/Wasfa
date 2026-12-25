@@ -4,9 +4,9 @@ import {
     ModalHeader,
     ModalBody,
     ModalFooter,
-    Button,
-    addToast
+    Button
 } from "@heroui/react";
+import { addToast } from "@/common/lib/toast";
 import { useState } from "react";
 import { useUploadImage } from "../hooks/useUploadImage";
 

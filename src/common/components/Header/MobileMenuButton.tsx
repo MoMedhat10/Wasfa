@@ -1,5 +1,6 @@
 
 import { MobileMenuButtonProps } from "@/common/interfacess";
+import { HEADER_FOCUS } from "./NavigationItems";
 
 export default function MobileMenuButton({ isOpen, onClick }: MobileMenuButtonProps) {
     return (
@@ -9,7 +10,7 @@ export default function MobileMenuButton({ isOpen, onClick }: MobileMenuButtonPr
             aria-expanded={isOpen}
             aria-controls="mobile-menu"
             aria-label={isOpen ? "Close menu" : "Open menu"}
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink transition-colors hover:bg-surface-muted focus-visible:shadow-focus focus-visible:outline-none"
+            className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink transition-colors hover:bg-ink/8 ${HEADER_FOCUS}`}
         >
             <svg
                 className="h-6 w-6"

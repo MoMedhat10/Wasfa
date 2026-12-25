@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { addToast } from "@heroui/react";
+import { addToast } from "@/common/lib/toast";
 import { Recipe } from "@/common/types/Recipe";
 import { toggleFavorite } from "@/features/recipe/services";
 import { UNDO_MS } from "../constants";

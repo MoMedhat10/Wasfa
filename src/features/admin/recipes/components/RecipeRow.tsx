@@ -1,4 +1,5 @@
 import { Recipe } from "@/common/types/Recipe";
+import { MENU, MENU_ITEM, MENU_ITEM_DANGER, MenuIcon } from "@/common/components/menu/menuStyles";
 import { Button } from "@heroui/button";
 import { Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from "@heroui/dropdown";
 import { Clock, Crown, Edit, Image, MoreVertical, Star, Trash2, Users } from "lucide-react";
@@ -81,20 +82,20 @@ function RecipeRow({ recipe , onDeleteOpen , setSelectedId , onUploadOpen , onUp
                                     </span>
                                 </td>
                                 <td className="px-6 py-4 text-right">
-                                    <Dropdown>
+                                    <Dropdown classNames={MENU}>
                                         <DropdownTrigger>
                                             <Button isIconOnly size="sm" variant="light" className="text-gray-500 hover:text-gray-700">
                                                 <MoreVertical className="h-4 w-4" />
                                             </Button>
                                         </DropdownTrigger>
                                         <DropdownMenu aria-label="Recipe Actions">
-                                            <DropdownItem onClick={handleUpdate} key="edit" startContent={<Edit className="h-4 w-4" />}>
+                                            <DropdownItem onClick={handleUpdate} key="edit" classNames={MENU_ITEM} startContent={<MenuIcon icon={Edit} />}>
                                                 Edit Recipe
                                             </DropdownItem>
-                                            <DropdownItem onClick={handleDelete} key="delete" className="text-red-600" color="danger" startContent={<Trash2 className="h-4 w-4" />}>
+                                            <DropdownItem onClick={handleDelete} key="delete" classNames={MENU_ITEM_DANGER} color="danger" startContent={<MenuIcon icon={Trash2} danger />}>
                                                 Delete Recipe
                                             </DropdownItem>
-                                            <DropdownItem onClick={handleUpload} key="update-image" className="text-orange-600" color="warning" startContent={<Image  className="h-4 w-4" />}>
+                                            <DropdownItem onClick={handleUpload} key="update-image" classNames={MENU_ITEM} startContent={<MenuIcon icon={Image} />}>
                                                 Update Recipe Image
                                             </DropdownItem>
                                         </DropdownMenu>

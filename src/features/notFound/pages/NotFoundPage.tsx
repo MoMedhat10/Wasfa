@@ -7,7 +7,7 @@ import useNotFoundMotion from "../hooks/useNotFoundMotion";
 
 /** Friendlier labels for the header's nav entries, as places to go instead. */
 const ROW_LABEL: Record<string, string> = {
-    Search: "Search by ingredient",
+    Recipes: "Search by ingredient",
     Favorites: "Your favorites",
 };
 

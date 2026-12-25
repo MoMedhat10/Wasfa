@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from "@heroui/react";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { MENU, MENU_ITEM, MENU_ITEM_DANGER, MenuIcon } from "@/common/components/menu/menuStyles";
 import useIsSessionBusy from "../hooks/useIsSessionBusy";
 import useSessionActions from "../hooks/useSessionActions";
 import { SessionView } from "../types";
@@ -72,7 +73,7 @@ export default function SessionItem({ session, active, onPick, onDeleted }: Prop
             >
                 {session.title}
             </NavLink>
-            <Dropdown placement="bottom-end">
+            <Dropdown placement="bottom-end" classNames={MENU}>
                 <DropdownTrigger>
                     <button
                         type="button"
@@ -87,15 +88,15 @@ export default function SessionItem({ session, active, onPick, onDeleted }: Prop
                     disabledKeys={busy ? ["delete"] : []}
                     onAction={(key) => setMode(key === "rename" ? "rename" : "confirm-delete")}
                 >
-                    <DropdownItem key="rename" startContent={<Pencil size={15} aria-hidden />}>
+                    <DropdownItem key="rename" classNames={MENU_ITEM} startContent={<MenuIcon icon={Pencil} />}>
                         Rename
                     </DropdownItem>
                     <DropdownItem
                         key="delete"
                         color="danger"
-                        className="text-danger"
+                        classNames={MENU_ITEM_DANGER}
                         description={busy ? "Wait for the reply" : undefined}
-                        startContent={<Trash2 size={15} aria-hidden />}
+                        startContent={<MenuIcon icon={Trash2} danger />}
                     >
                         Delete
                     </DropdownItem>

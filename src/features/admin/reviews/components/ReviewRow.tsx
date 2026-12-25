@@ -1,6 +1,7 @@
 import { Button } from "@heroui/button";
 import { Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from "@heroui/dropdown";
 import { Ban, Check, MoreVertical, Star, Trash2 } from "lucide-react";
+import { MENU, MENU_ITEM, MENU_ITEM_DANGER, MenuIcon } from "@/common/components/menu/menuStyles";
 import { formatTimeAgo } from "../../overview/utils";
 
 
@@ -59,17 +60,17 @@ function ReviewRow({ review, onDelete , onBan }: ReviewRowProps) {
                                 </td> 
                                 <td className="px-6 py-4 text-sm text-gray-500">{formatTimeAgo(review.createdAt)}</td>
                                 <td className="px-6 py-4 text-right">
-                                    <Dropdown>
+                                    <Dropdown classNames={MENU}>
                                         <DropdownTrigger>
                                             <Button isIconOnly size="sm" variant="light" className="text-gray-500 hover:text-gray-700">
                                                 <MoreVertical className="h-4 w-4" />
                                             </Button>
                                         </DropdownTrigger>
                                         <DropdownMenu aria-label="Review Actions">
-                                            <DropdownItem onClick={() => onBan(review)} key="ban" className={review.user.isBanned ? "text-green-600" : "text-yellow-600"} startContent={review.user.isBanned ? <Check className="h-4 w-4" /> : <Ban className="h-4 w-4" />}>
+                                            <DropdownItem onClick={() => onBan(review)} key="ban" classNames={MENU_ITEM} startContent={<MenuIcon icon={review.user.isBanned ? Check : Ban} />}>
                                                 {review.user.isBanned ? "Active User" : "Ban User"}
                                             </DropdownItem>
-                                            <DropdownItem onClick={() => onDelete(review.id)} key="delete" className="text-red-600" color="danger" startContent={<Trash2 className="h-4 w-4" />}>
+                                            <DropdownItem onClick={() => onDelete(review.id)} key="delete" classNames={MENU_ITEM_DANGER} color="danger" startContent={<MenuIcon icon={Trash2} danger />}>
                                                 Delete Review
                                             </DropdownItem>
                                         </DropdownMenu>

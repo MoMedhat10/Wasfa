@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { addToast } from "@heroui/react";
+import { addToast } from "@/common/lib/toast";
 import { jwtDecode } from "jwt-decode";
 import useAuthStore from "@/features/auth/store/auth";
 import { JwtPayload } from "@/common/types/Jwt";

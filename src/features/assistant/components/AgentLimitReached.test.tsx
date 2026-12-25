@@ -12,7 +12,8 @@ import Conversation from "./Conversation";
 
 vi.mock("../services");
 
-const NOW = Date.parse("2026-12-21T10:00:00.000Z");
+// The real time: a fixed date would put resetAt in the past one day, and the panel would ask for a new count.
+const NOW = Date.now();
 const quota = (over: Partial<MessageQuota> = {}): MessageQuota => ({
     plan: "FREE",
     limit: 20,

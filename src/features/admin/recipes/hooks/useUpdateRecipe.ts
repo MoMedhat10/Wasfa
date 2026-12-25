@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateRecipe as updateRecipeService } from "../services";
-import { addToast } from "@heroui/react";
+import { addToast } from "@/common/lib/toast";
 
 
 export const useUpdateRecipe = () => {  

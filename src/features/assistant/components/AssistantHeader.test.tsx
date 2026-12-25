@@ -132,9 +132,9 @@ describe("AssistantHeader: title and menu (FD-053, FD-055)", () => {
         const names = within(menu)
             .getAllByRole("menuitem")
             .map((item) => item.textContent);
-        expect(names).toEqual(["Recipes", "Search", "Plans", "List", "About", "Profile", "Log out"]);
+        expect(names).toEqual(["Recipes", "Plans", "List", "Profile", "Log out"]);
 
-        await userEvent.click(within(menu).getByRole("menuitem", { name: "Search" }));
+        await userEvent.click(within(menu).getByRole("menuitem", { name: "Recipes" }));
         expect(screen.getByTestId("where")).toHaveTextContent("/search");
     });
 
